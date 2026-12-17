@@ -1239,7 +1239,6 @@ export default function VenteDirecte() {
                 <th>N° lot</th>
                 <th>Sujets restants</th>
                 <th>Âge</th>
-                <th>Livraison prévue</th>
                 <th>Mortalité</th>
                 <th>Statut</th>
                 <th>Actions</th>
@@ -1256,7 +1255,6 @@ export default function VenteDirecte() {
                     <td><button type="button" className="poultry-lot-link" onClick={() => { setSelectedLotId(lot.id); setLotDetailModal(true); }}>{lot.name}</button><small className="lot-cell-note">{speciesLabel(lot.species)} · {lot.location || "Emplacement non renseigné"}</small></td>
                     <td className="lot-remaining"><strong>{formatNombre(lot.remaining_quantity)}</strong><small>sur {formatNombre(lot.initial_quantity)} · {formatNombre(delivered)} vendus</small></td>
                     <td>{age} jours</td>
-                    <td>{commande ? <><strong>{formatDate(commande.delivery_date)}</strong><small className="lot-cell-note">Commande {commande.status === 'prete' ? 'prête' : 'à préparer'}</small></> : 'Aucune commande en attente'}</td>
                     <td className={taux > 15 ? "poultry-danger-text" : "poultry-success-text"}>{formatNombre(taux, 2)} %</td>
                     <td>
                       <select
@@ -1285,7 +1283,7 @@ export default function VenteDirecte() {
                 );
               })}
               {activeLotsAffiches.length === 0 && (
-                <tr><td colSpan={7}><div className="poultry-empty">Aucun lot actif.</div></td></tr>
+                <tr><td colSpan={6}><div className="poultry-empty">Aucun lot actif.</div></td></tr>
               )}
             </tbody>
           </table>

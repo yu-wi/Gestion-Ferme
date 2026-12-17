@@ -9105,3 +9105,13 @@
 .fish-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; border: 0; margin: 20px 0; padding: 0; }
 @media(max-width:1100px) { .fish-calculator { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .fish-calculator, .fish-form { grid-template-columns: minmax(0,1fr); } .fish-lot { padding: 14px; } .fish-lot-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; } .fish-calculator { padding: 16px; } }
+
+.lot-actions-menu button.mortality-entry,
+.poultry-detail-section button.mortality-entry,
+.poultry-page button.poultry-alert-danger.mortality-entry {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.lot-actions-menu .mortality-entry span { color: var(--ferme-alerte); }
+button.mortality-entry:hover { filter: brightness(.97); }

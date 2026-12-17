@@ -20,6 +20,11 @@ export function moduleDePage(pathname: string): Module {
 
 // Même grille 24 × 24 et même tracé que les icônes de l'atelier aquaponique.
 const traces = {
+  mortalite: 'M2 12h5l3-9 4 18 3-9h5',
+  livraison: 'M2 17V5h12v12H8M2 17h2m10-9h4l4 5v4h-2m-6 0h2M4 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  vaccin: 'M15 3l6 6M18 6l-3 3M11 5l8 8M12 6 4 14v6h6l8-8M4 20l-2 2M9 10l2 2M6 13l2 2',
+  aliment: 'M5 10h14l-2 10H7zM12 10V6M12 8C8 8 6 6 6 3q6 0 6 5ZM12 8q0-5 6-5 0 5-6 5Z',
+  valide: 'M4 12l5 5L20 6',
   accueil: 'M3 10 12 3l9 7v11h-7v-7h-4v7H3z',
   volaille:
     'M17 7c1-3 5-1 4 2l2 2-3 1c0 5-4 7-9 7S3 16 3 12L1 8l6 2c5 3 5-3 10-3ZM17 7c-2-3 0-5 2-3 2-2 4 0 2 3M18 9h.1M9 19v3m5-3v3',

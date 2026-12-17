@@ -1,4 +1,5 @@
-import PageHeader from '../components/PageHeader';
+import './VolaillesResume.css';
+import PageHeader, { PageIcon, type PageIconName } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { verifierConsommationIdentique } from "./controlesCoherenceService";
@@ -55,11 +56,16 @@ type AlertItem = {
   id: string;
   title: string;
   detail: string;
-  icon: string;
+  lot: string;
+  icon: PageIconName;
+  open: () => void;
   tone: "info" | "warning" | "danger";
-  to: string;
-  date: Date;
+  date?: Date;
 };
+
+const priority = { danger: 0, warning: 1, info: 2 };
+const eventIcons = { vaccin: "vaccin", rappel: "vaccin", analyse: "produit", livraison: "livraison" } as const;
+const previewLimit = 6;
 
 const todayStart = () => {
   const date = new Date();
@@ -538,6 +544,7 @@ export default function VolaillesResume() {
     setSaving(false);
   };
 
+  const [expanded, setExpanded] = useState(false);
   const alertes = useMemo(() => {
     const items: AlertItem[] = [];
     const now = todayStart();
@@ -550,10 +557,11 @@ export default function VolaillesResume() {
         items.push({
           id: `sica-${lot.id}-${regle.key}`,
           title: regle.key === "livraison" ? "Livraison indicative (J70)" : regle.title,
-          detail: `${lot.nom} · ${jours === 0 ? "aujourd’hui" : `dans ${jours} j`} · ${date.toLocaleDateString("fr-FR")}`,
-          icon: regle.icon,
+          lot: lot.nom,
+          detail: jours === 0 ? "Aujourd’hui" : `Dans ${jours} j`,
+          icon: eventIcons[regle.key],
           tone: regle.tone,
-          to: "/volailles/sica",
+          open: () => setSicaDetailLot(lot),
           date,
         });
       });
@@ -563,11 +571,11 @@ export default function VolaillesResume() {
         items.push({
           id: `mortalite-${lot.id}`,
           title: "Mortalité à surveiller",
-          detail: `${lot.nom} · ${formatNombre(taux, 1)} %`,
-          icon: "†",
+          lot: lot.nom,
+          detail: `${formatNombre(taux, 1)} %`,
+          icon: "mortalite",
           tone: "danger",
-          to: "/volailles/sica",
-          date: now,
+          open: () => setSicaDetailLot(lot),
         });
       }
     });
@@ -577,16 +585,17 @@ export default function VolaillesResume() {
         items.push({
           id: `direct-${lot.id}`,
           title: "Lot prêt à vendre",
-          detail: `${lot.name} · ${formatNombre(lot.remaining_quantity)} sujets disponibles`,
-          icon: "€",
+          lot: lot.name,
+          detail: `${formatNombre(lot.remaining_quantity)} sujets disponibles`,
+          icon: "vente",
           tone: "info",
-          to: "/volailles/vente-directe",
-          date: now,
+          open: () => setDirectDetailLot(lot),
         });
       }
     });
 
-    return items.sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 6);
+    return items.sort((a, b) => priority[a.tone] - priority[b.tone] ||
+      (a.date ?? now).getTime() - (b.date ?? now).getTime());
   }, [directLots, mortalityAlertThreshold, sicaLots]);
 
   if (loading) {
@@ -602,7 +611,6 @@ export default function VolaillesResume() {
       />
 
 
-
       {!directAvailable && (
         <div className="direct-sale-setup">
           <strong>Vente directe non initialisée</strong>
@@ -610,103 +618,168 @@ export default function VolaillesResume() {
         </div>
       )}
 
-
-      <section className="poultry-panel poultry-summary-shortcuts-panel">
-        <div className="poultry-panel-heading">
-          <h2>Raccourcis de saisie</h2>
-          <span>Lots SICA et vente directe</span>
-        </div>
-        <div className="poultry-shortcuts">
-          <button type="button" onClick={openMortalityShortcut}><span>＋</span><div><strong>Saisir mortalité</strong><small>SICA ou vente directe</small></div></button>
-          <button type="button" onClick={openFeedShortcut}><span>▣</span><div><strong>Saisir alimentation</strong><small>Consommation quotidienne</small></div></button>
-          <button type="button" onClick={openFeedDeliveryShortcut}><span>🚚</span><div><strong>Livraison aliment</strong><small>Ajouter au stock</small></div></button>
-          <button type="button" onClick={() => setNewLotChoiceModalOpen(true)}><span>＋</span><div><strong>Nouveau lot</strong><small>SICA ou vente directe</small></div></button>
-        </div>
+      <section className="vr-actions" aria-label="Raccourcis de saisie">
+        {(
+          [
+            ["danger", "mortalite", "Saisir mortalité", "SICA ou vente directe", openMortalityShortcut],
+            ["feed", "aliment", "Saisir alimentation", "Consommation quotidienne", openFeedShortcut],
+            ["delivery", "livraison", "Livraison aliment", "Ajouter au stock", openFeedDeliveryShortcut],
+            ["new", "plus", "Nouveau lot", "SICA ou vente directe", () => setNewLotChoiceModalOpen(true)],
+          ] as const
+        ).map(([tone, icon, title, description, open]) => (
+          <button key={tone} type="button" className={`vr-${tone}`} onClick={open}>
+            <span className="vr-icon">
+              <PageIcon name={icon} />
+            </span>
+            <span>
+              <strong>{title}</strong>
+              <small>{description}</small>
+            </span>
+          </button>
+        ))}
       </section>
-
-      <section className="poultry-summary-grid">
-        <article className="poultry-panel">
-          <div className="poultry-panel-heading">
-            <h2>Lots actifs SICA Madras</h2>
-            <Link className="summary-heading-link" to="/volailles/sica">Voir la gestion <span>→</span></Link>
-          </div>
-          <div className="poultry-summary-list">
-            {sicaLots.slice(0, 6).map((lot) => (
-              <button key={lot.id} type="button" className="poultry-summary-row" onClick={() => setSicaDetailLot(lot)}>
-                <span>▣</span>
-                <div><strong>{lot.nom}</strong><small>{lot.batiment || "Bâtiment non renseigné"} · Arrivé le {formatDate(lot.date_arrivee)}</small></div>
-                <b>{formatNombre(lot.sujets_restants ?? lot.quantite)} sujets</b>
-                <i>›</i>
-              </button>
-            ))}
-            {sicaLots.length === 0 && <div className="poultry-empty">Aucun lot SICA actif.</div>}
-          </div>
-          <Link className="summary-panel-footer" to="/volailles/sica">Voir tous les lots SICA Madras <span>→</span></Link>
-        </article>
-
-        <article className="poultry-panel">
-          <div className="poultry-panel-heading">
-            <h2>Lots actifs Vente directe</h2>
-            <Link className="summary-heading-link" to="/volailles/vente-directe">Voir la gestion <span>→</span></Link>
-          </div>
-          <div className="poultry-summary-list">
-            {directLots.slice(0, 6).map((lot) => (
-              <button key={lot.id} type="button" className="poultry-summary-row" onClick={() => setDirectDetailLot(lot)}>
-                <span>◎</span>
-                <div><strong>{lot.name}</strong><small>{directSpeciesLabel(lot.species)} · {lot.location || "Emplacement non renseigné"}</small></div>
-                <b>{formatNombre(lot.remaining_quantity)} sujets</b>
-                <i>›</i>
-              </button>
-            ))}
-            {directLots.length === 0 && <div className="poultry-empty">Aucun lot vente directe actif.</div>}
-          </div>
-          <Link className="summary-panel-footer" to="/volailles/vente-directe">Voir tous les lots Vente directe <span>→</span></Link>
-        </article>
-
-        <article className="poultry-panel">
-          <div className="poultry-panel-heading">
-            <h2>Échéances d’élevage et alertes</h2>
-            <Link className="summary-heading-link" to="/planning">Voir le planning <span>→</span></Link>
-          </div>
-          <div className="poultry-alert-list">
-            {alertes.map((alerte) => (
-              <Link key={alerte.id} to={alerte.to} className={`poultry-alert poultry-alert-${alerte.tone} summary-alert-row`}>
-                <span>{alerte.icon}</span><div><strong>{alerte.title}</strong><small>{alerte.detail}</small></div>
+      <div className="vr-grid">
+        {(["sica", "vente_directe"] as const).map((source) => {
+          const direct = source === "vente_directe";
+          const title = direct ? "Vente directe" : "SICA Madras";
+          const path = direct ? "/volailles/vente-directe" : "/volailles/sica";
+          const lots = allLots.filter((lot) => lot.source === source);
+          const total = lots.reduce((sum, lot) => sum + Number(lot.restants), 0);
+          return (
+            <article key={source} className={direct ? "vr-panel vr-direct" : "vr-panel"}>
+              <header>
+                <span className="vr-icon">
+                  <PageIcon name={direct ? "vente" : "lots"} />
+                </span>
+                <div>
+                  <h2>Lots actifs {title}</h2>
+                  {(!direct || directAvailable) && (
+                    <small>
+                      {formatNombre(lots.length)} lot{lots.length > 1 ? "s" : ""} ·{" "}
+                      <b>{formatNombre(total)}</b> sujet{total > 1 ? "s restants" : " restant"}
+                    </small>
+                  )}
+                </div>
+                <Link to={path} aria-label={`Voir la gestion ${title}`}>
+                  Voir la gestion <PageIcon name="chevron" />
+                </Link>
+              </header>
+              {direct
+                ? directLots.slice(0, previewLimit).map((lot) => (
+                    <button
+                      key={lot.id}
+                      type="button"
+                      className="vr-row"
+                      onClick={() => setDirectDetailLot(lot)}
+                    >
+                      <strong>{lot.name}</strong>
+                      <span>
+                        <span className={`vr-species vr-${lot.species}`}>
+                          {directSpeciesLabel(lot.species)}
+                        </span>{" "}
+                        · {lot.location || "Emplacement non renseigné"}
+                      </span>
+                      <b>
+                        {formatNombre(lot.remaining_quantity)} <small>sujets</small>
+                      </b>
+                      <PageIcon name="chevron" />
+                    </button>
+                  ))
+                : sicaLots.slice(0, previewLimit).map((lot) => (
+                    <button
+                      key={lot.id}
+                      type="button"
+                      className="vr-row"
+                      onClick={() => setSicaDetailLot(lot)}
+                    >
+                      <strong>{lot.nom}</strong>
+                      <span>
+                        {lot.batiment || "Bâtiment non renseigné"} · Arrivé le {formatDate(lot.date_arrivee)}
+                      </span>
+                      <b>
+                        {formatNombre(lot.sujets_restants ?? lot.quantite)} <small>sujets</small>
+                      </b>
+                      <PageIcon name="chevron" />
+                    </button>
+                  ))}
+              {!lots.length && (
+                <p>
+                  {direct && !directAvailable ? "Vente directe indisponible." : `Aucun lot ${title} actif.`}
+                </p>
+              )}
+              <Link className="vr-footer" to={path}>
+                Voir tous les lots {title} <PageIcon name="chevron" />
               </Link>
-            ))}
-            {alertes.length === 0 && <div className="poultry-empty">Aucune alerte sur les 7 prochains jours.</div>}
-          </div>
-          <Link className="summary-panel-footer" to="/planning">Voir toutes les alertes ({formatNombre(alertes.length)}) <span>→</span></Link>
+            </article>
+          );
+        })}
+        <article className="vr-panel vr-alerts">
+          <header>
+            <span className="vr-icon">
+              <PageIcon name="calendrier" />
+            </span>
+            <h2>Échéances d’élevage et alertes</h2>
+            <Link to="/planning">
+              Voir le planning <PageIcon name="chevron" />
+            </Link>
+          </header>
+          {alertes.slice(0, expanded ? undefined : previewLimit).map((item) => (
+            <button type="button" key={item.id} className={`vr-alert vr-${item.tone}`} onClick={item.open}>
+              <span className="vr-icon">
+                <PageIcon name={item.icon} />
+              </span>
+              <strong>{item.title}</strong>
+              <b>Lot {item.lot}</b>
+              <span>{item.detail}</span>
+              <span>{item.date?.toLocaleDateString("fr-FR")}</span>
+              <PageIcon name="chevron" />
+            </button>
+          ))}
+          {!alertes.length && <p>Aucune alerte en cours</p>}
+          {alertes.length > previewLimit ? (
+            <button
+              className="vr-footer"
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? "Réduire la liste" : `Voir toutes les alertes (${formatNombre(alertes.length)})`}{" "}
+              <PageIcon name="chevron" />
+            </button>
+          ) : (
+            <Link className="vr-footer" to="/planning">
+              Voir toutes les alertes ({formatNombre(alertes.length)}) <PageIcon name="chevron" />
+            </Link>
+          )}
         </article>
-
-      </section>
+      </div>
 
       {sicaDetailLot && (
         <div className="poultry-modal-backdrop">
           <section className="poultry-modal poultry-modal-large poultry-lot-detail">
             <ModalCloseButton onClick={() => setSicaDetailLot(null)} disabled={saving} />
             <div className="poultry-modal-header poultry-detail-heading">
-              <span className="poultry-modal-icon">▣</span>
+              <span className="poultry-modal-icon"><PageIcon name="lots" /></span>
               <div>
                 <h2>Lot {sicaDetailLot.nom}</h2>
                 <p>{sicaDetailLot.batiment || "Bâtiment non renseigné"} · Arrivé le {formatDate(sicaDetailLot.date_arrivee)} · {ageEntreDates(sicaDetailLot.date_arrivee, todayIso())} jours</p>
               </div>
             </div>
             <div className="poultry-detail-kpis">
-              <div><span>□</span><small>Effectif initial</small><strong>{formatNombre(sicaDetailLot.quantite)}</strong></div>
-              <div><span>✓</span><small>Sujets restants</small><strong>{formatNombre(sicaDetailLot.sujets_restants ?? sicaDetailLot.quantite)}</strong></div>
-              <div><span className="poultry-detail-danger">†</span><small>Mortalités</small><strong>{formatNombre(sicaDetailLot.nb_morts || 0)}</strong></div>
+              <div><span><PageIcon name="volaille" /></span><small>Effectif initial</small><strong>{formatNombre(sicaDetailLot.quantite)}</strong></div>
+              <div><span><PageIcon name="valide" /></span><small>Sujets restants</small><strong>{formatNombre(sicaDetailLot.sujets_restants ?? sicaDetailLot.quantite)}</strong></div>
+              <div><span className="poultry-detail-danger"><PageIcon name="mortalite" /></span><small>Mortalités</small><strong>{formatNombre(sicaDetailLot.nb_morts || 0)}</strong></div>
               <div><span>%</span><small>Taux mortalité</small><strong>{formatNombre(sicaDetailLot.quantite > 0 ? ((sicaDetailLot.nb_morts || 0) / sicaDetailLot.quantite) * 100 : 0, 2)} %</strong></div>
             </div>
             <div className="poultry-detail-grid">
               <section className="poultry-detail-section">
-                <h3><span>▣</span> Informations</h3>
+                <h3><span><PageIcon name="lots" /></span> Informations</h3>
                 <p><b>Bâtiment :</b> {sicaDetailLot.batiment || "Non renseigné"}</p>
                 <p><b>Date d'arrivée :</b> {formatDate(sicaDetailLot.date_arrivee)}</p>
                 <p><b>Statut :</b> Lot actif</p>
               </section>
               <section className="poultry-detail-section">
-                <h3><span>→</span> Gestion complète</h3>
+                <h3><span><PageIcon name="chevron" /></span> Gestion complète</h3>
                 <p>La fiche complète du lot reste disponible dans la page Lots SICA Madras pour les livraisons, ventes et historiques détaillés.</p>
                 <Link className="poultry-detail-action-link" to="/volailles/sica" onClick={() => setSicaDetailLot(null)}>Ouvrir Lots SICA Madras</Link>
               </section>
@@ -720,27 +793,27 @@ export default function VolaillesResume() {
           <section className="poultry-modal poultry-modal-large poultry-lot-detail">
             <ModalCloseButton onClick={() => setDirectDetailLot(null)} disabled={saving} />
             <div className="poultry-modal-header poultry-detail-heading">
-              <span className="poultry-modal-icon">◎</span>
+              <span className="poultry-modal-icon"><PageIcon name="vente" /></span>
               <div>
                 <h2>Lot {directDetailLot.name}</h2>
                 <p>{directSpeciesLabel(directDetailLot.species)} · {directDetailLot.location || "Emplacement non renseigné"} · {ageEntreDates(directDetailLot.arrival_date, todayIso())} jours</p>
               </div>
             </div>
             <div className="poultry-detail-kpis">
-              <div><span>□</span><small>Effectif initial</small><strong>{formatNombre(directDetailLot.initial_quantity)}</strong></div>
-              <div><span>✓</span><small>Sujets restants</small><strong>{formatNombre(directDetailLot.remaining_quantity)}</strong></div>
-              <div><span className="poultry-detail-danger">†</span><small>Mortalités</small><strong>{formatNombre(directDetailLot.mortality_count)}</strong></div>
+              <div><span><PageIcon name="volaille" /></span><small>Effectif initial</small><strong>{formatNombre(directDetailLot.initial_quantity)}</strong></div>
+              <div><span><PageIcon name="valide" /></span><small>Sujets restants</small><strong>{formatNombre(directDetailLot.remaining_quantity)}</strong></div>
+              <div><span className="poultry-detail-danger"><PageIcon name="mortalite" /></span><small>Mortalités</small><strong>{formatNombre(directDetailLot.mortality_count)}</strong></div>
               <div><span>%</span><small>Taux mortalité</small><strong>{formatNombre(directDetailLot.initial_quantity > 0 ? (directDetailLot.mortality_count / directDetailLot.initial_quantity) * 100 : 0, 2)} %</strong></div>
             </div>
             <div className="poultry-detail-grid">
               <section className="poultry-detail-section">
-                <h3><span>◎</span> Informations</h3>
+                <h3><span><PageIcon name="vente" /></span> Informations</h3>
                 <p><b>Espèce :</b> {directSpeciesLabel(directDetailLot.species)}</p>
                 <p><b>Emplacement :</b> {directDetailLot.location || "Non renseigné"}</p>
                 <p><b>Statut :</b> {directStatusLabel[directDetailLot.status]}</p>
               </section>
               <section className="poultry-detail-section">
-                <h3><span>→</span> Gestion complète</h3>
+                <h3><span><PageIcon name="chevron" /></span> Gestion complète</h3>
                 <p>La fiche complète du lot reste disponible dans la page Vente directe pour les commandes, livraisons, règlements et historiques détaillés.</p>
                 <Link className="poultry-detail-action-link" to="/volailles/vente-directe" onClick={() => setDirectDetailLot(null)}>Ouvrir Vente directe</Link>
               </section>
@@ -754,7 +827,7 @@ export default function VolaillesResume() {
           <section className="poultry-modal poultry-modal-medium">
             <ModalCloseButton onClick={() => setMortalityModalOpen(false)} disabled={saving} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">†</span>
+              <span className="poultry-modal-icon"><PageIcon name="mortalite" /></span>
               <div><h2>Saisir une mortalité</h2><p>Choisissez un lot SICA Madras ou Vente directe.</p></div>
             </div>
             <div className="poultry-form-grid">
@@ -778,7 +851,7 @@ export default function VolaillesResume() {
           <section className="poultry-modal poultry-modal-medium">
             <ModalCloseButton onClick={() => setFeedModalOpen(false)} disabled={saving} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">▣</span>
+              <span className="poultry-modal-icon"><PageIcon name="aliment" /></span>
               <div><h2>Saisir une consommation</h2><p>Enregistrer les sacs consommés par un lot.</p></div>
             </div>
             <div className="poultry-form-grid">
@@ -850,7 +923,7 @@ export default function VolaillesResume() {
           <section className="poultry-modal poultry-modal-medium">
             <ModalCloseButton onClick={() => setFeedDeliveryModalOpen(false)} disabled={saving} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">🚚</span>
+              <span className="poultry-modal-icon"><PageIcon name="livraison" /></span>
               <div><h2>Ajouter une livraison d'aliment</h2><p>Enregistrer une entrée de sacs de 25 kg dans le stock.</p></div>
             </div>
             <div className="poultry-form-stack">
@@ -891,15 +964,15 @@ export default function VolaillesResume() {
           <section className="poultry-modal poultry-modal-medium">
             <ModalCloseButton onClick={() => setNewLotChoiceModalOpen(false)} disabled={saving} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">＋</span>
+              <span className="poultry-modal-icon"><PageIcon name="plus" /></span>
               <div><h2>Nouveau lot</h2><p>Choisissez le type de lot à créer.</p></div>
             </div>
             <div className="poultry-shortcuts">
               <button type="button" onClick={() => { setNewLotChoiceModalOpen(false); openNewSicaLot(); }}>
-                <span>▣</span><div><strong>Lot SICA Madras</strong><small>Coopérative</small></div>
+                <span><PageIcon name="lots" /></span><div><strong>Lot SICA Madras</strong><small>Coopérative</small></div>
               </button>
               <button type="button" onClick={() => { setNewLotChoiceModalOpen(false); openNewDirectLot(); }}>
-                <span>◎</span><div><strong>Lot Vente directe</strong><small>Poulets ou pintades</small></div>
+                <span><PageIcon name="vente" /></span><div><strong>Lot Vente directe</strong><small>Poulets ou pintades</small></div>
               </button>
             </div>
           </section>
@@ -911,7 +984,7 @@ export default function VolaillesResume() {
           <section className="poultry-modal poultry-modal-medium">
             <ModalCloseButton onClick={() => setNewSicaLotModalOpen(false)} disabled={saving} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">▣</span>
+              <span className="poultry-modal-icon"><PageIcon name="lots" /></span>
               <div><h2>Nouveau lot SICA Madras</h2><p>Créer un lot de production coopérative.</p></div>
             </div>
             <div className="poultry-form-grid">
@@ -933,7 +1006,7 @@ export default function VolaillesResume() {
           <section className="poultry-modal poultry-modal-medium">
             <ModalCloseButton onClick={() => setNewDirectLotModalOpen(false)} disabled={saving} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">◎</span>
+              <span className="poultry-modal-icon"><PageIcon name="vente" /></span>
               <div><h2>Nouveau lot Vente directe</h2><p>Créer un lot destiné à la vente directe.</p></div>
             </div>
             <div className="poultry-form-grid">

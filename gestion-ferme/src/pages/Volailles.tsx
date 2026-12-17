@@ -1,5 +1,5 @@
 import { ActionIcon } from '../components/ActionButton';
-import PageHeader from '../components/PageHeader';
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useState, useEffect  } from 'react';
 import { supabase } from "../supabaseClient";
 import { exportToExcel } from "../outils/exportToExcel"
@@ -1071,7 +1071,7 @@ return (
        </div>
        <div className="poultry-alert-list">
          {lotsAlerteMortalite.slice(0, 1).map(({ lot, taux }) => (
-           <button key={lot.id} type="button" className="poultry-alert poultry-alert-danger" onClick={() => ouvrirMortaliteModal(lot.id)}>
+           <button key={lot.id} type="button" className="poultry-alert poultry-alert-danger mortality-entry" onClick={() => ouvrirMortaliteModal(lot.id)}>
              <span>!</span><div><strong>Mortalité élevée</strong><small>{lot.nom} · {taux.toFixed(1)} %</small></div>
            </button>
          ))}
@@ -1158,7 +1158,7 @@ return (
                  <button type="button" onClick={() => setDetailLot(lot)}><span aria-hidden="true">👁</span> Fiche</button>
                  <LotActionsMenu lot={lot.nom} disabled={saving} actions={[
                    { label: 'Modifier le lot', icon: '✎', run: () => ouvrirModificationLot(lot) },
-                   { label: 'Saisir une mortalité', icon: '✝', run: () => ouvrirMortaliteModal(lot.id) },
+                   { label: 'Saisir une mortalité', icon: <PageIcon name="mortalite" />, mortality: true, run: () => ouvrirMortaliteModal(lot.id) },
                    { label: 'Enregistrer la vente', icon: '€', run: () => { ouvrirVente(lot); } },
                    { label: 'Archiver le lot', icon: '🗃', run: () => { void archiverLot(lot.id); } },
                    { label: 'Supprimer le lot', icon: '🗑', danger: true, run: () => { void supprimerLot(lot); } },
@@ -1213,7 +1213,7 @@ return (
                        <LotActionsMenu lot={lot.nom} disabled={saving} actions={[
                          { label: 'Voir la fiche', icon: '👁', run: () => setDetailLot(lot) },
                          { label: 'Modifier le lot', icon: '✎', run: () => ouvrirModificationLot(lot) },
-                         { label: 'Saisir une mortalité', icon: '✝', run: () => ouvrirMortaliteModal(lot.id) },
+                         { label: 'Saisir une mortalité', icon: <PageIcon name="mortalite" />, mortality: true, run: () => ouvrirMortaliteModal(lot.id) },
                          { label: 'Enregistrer la vente', icon: '€', run: () => { ouvrirVente(lot); } },
                          { label: 'Archiver le lot', icon: '🗃', run: () => { void archiverLot(lot.id); } },
                          { label: 'Supprimer le lot', icon: '🗑', danger: true, run: () => { void supprimerLot(lot); } },
@@ -1375,7 +1375,7 @@ return (
           <section className="poultry-detail-section">
             <div className="poultry-detail-section-heading">
               <h3><span className="poultry-detail-danger">✝</span> Mortalités</h3>
-              <button type="button" onClick={() => ouvrirMortaliteModal(lotDetail.id)}>＋ Ajouter</button>
+              <button type="button" className="mortality-entry" onClick={() => ouvrirMortaliteModal(lotDetail.id)}>＋ Ajouter</button>
             </div>
             {lotDetail.mortalites?.length ? (
               <div className="poultry-detail-table-wrap">

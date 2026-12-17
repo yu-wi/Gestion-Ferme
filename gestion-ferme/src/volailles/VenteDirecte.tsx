@@ -1,5 +1,5 @@
 import { ActionIcon } from '../components/ActionButton';
-import PageHeader from '../components/PageHeader';
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
@@ -1282,7 +1282,7 @@ export default function VenteDirecte() {
                         <LotActionsMenu lot={lot.name} disabled={saving} actions={[
                           { label: 'Voir la fiche', icon: '👁', run: () => { setSelectedLotId(lot.id); setLotDetailModal(true); } },
                           { label: 'Modifier le lot', icon: '✎', run: () => openLotForm(lot) },
-                          { label: 'Saisir une mortalité', icon: '✝', run: () => openMortality(lot) },
+                          { label: 'Saisir une mortalité', icon: <PageIcon name="mortalite" />, mortality: true, run: () => openMortality(lot) },
                           { label: 'Supprimer le lot', icon: '🗑', danger: true, run: () => { void deleteLot(lot); } },
                         ]} />
                       </div>

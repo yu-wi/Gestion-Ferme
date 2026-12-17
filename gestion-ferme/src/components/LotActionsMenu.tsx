@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-type Action = { label: string; icon: string; run: () => void; danger?: boolean; disabled?: boolean };
+type Action = { label: string; icon: ReactNode; mortality?: boolean; run: () => void; danger?: boolean; disabled?: boolean };
 export default function LotActionsMenu({ lot, actions, disabled = false }: { lot: string; actions: Action[]; disabled?: boolean }) {
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -31,6 +31,6 @@ export default function LotActionsMenu({ lot, actions, disabled = false }: { lot
       if (event.key === 'Escape' || event.key === 'Tab') { setPosition(null); trigger.current?.focus(); if (event.key === 'Escape') event.preventDefault(); return; }
       const prochain = event.key === 'ArrowDown' ? (index + 1) % boutons.length : event.key === 'ArrowUp' ? (index + boutons.length - 1) % boutons.length : event.key === 'Home' ? 0 : event.key === 'End' ? boutons.length - 1 : null;
       if (prochain !== null) { event.preventDefault(); boutons[prochain]?.focus(); }
-    }}>{actions.map(action => <button key={action.label} type="button" role="menuitem" className={action.danger ? 'lot-action-danger' : ''} disabled={action.disabled} onClick={() => { setPosition(null); trigger.current?.focus(); action.run(); }}><span aria-hidden="true">{action.icon}</span>{action.label}</button>)}</div>, document.body)}
+    }}>{actions.map(action => <button key={action.label} type="button" role="menuitem" className={action.mortality ? 'mortality-entry' : action.danger ? 'lot-action-danger' : ''} disabled={action.disabled} onClick={() => { setPosition(null); trigger.current?.focus(); action.run(); }}><span aria-hidden="true">{action.icon}</span>{action.label}</button>)}</div>, document.body)}
   </>;
 }

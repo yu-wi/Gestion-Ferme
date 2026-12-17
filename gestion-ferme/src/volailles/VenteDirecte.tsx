@@ -335,26 +335,6 @@ export default function VenteDirecte() {
   const activeLotsAffiches = activeLots.filter(
     (lot) => !speciesFilter || lot.species === speciesFilter
   );
-  const directSpeciesStats = [
-    {
-      key: "pintade" as const,
-      label: "Pintades",
-      icon: "◎",
-      lots: activeLots.filter((lot) => lot.species === "pintade"),
-    },
-    {
-      key: "poulet" as const,
-      label: "Poulets",
-      icon: "▣",
-      lots: activeLots.filter((lot) => lot.species === "poulet"),
-    },
-  ].map((item) => ({
-    ...item,
-    subjects: item.lots.reduce(
-      (total, lot) => total + Number(lot.remaining_quantity || 0),
-      0
-    ),
-  }));
   const availableSubjects = activeLots.reduce(
     (total, lot) => total + Number(lot.remaining_quantity || 0),
     0
@@ -1240,96 +1220,76 @@ export default function VenteDirecte() {
         </section>
       ) : (
         <>
-      <section className="direct-sale-overview">
-        <aside className="direct-sale-panel direct-sale-species-panel">
-          <div className="direct-sale-panel-heading">
-            <div><h2>Lots actifs par espèce</h2><span>Disponibles à la vente directe.</span></div>
-          </div>
-          <div className="direct-sale-species-list">
-            {directSpeciesStats.map((item) => (
-              <article key={item.key} className={`direct-sale-species-card direct-sale-species-${item.key}`}>
-                <span>{item.icon}</span>
-                <div>
-                  <strong>{item.label}</strong>
-                  <b>{formatNombre(item.lots.length)} lots</b>
-                  <small>{formatNombre(item.subjects)} sujets dispos.</small>
-                </div>
-              </article>
-            ))}
-          </div>
-        </aside>
-
-        <section className="direct-sale-panel direct-sale-active-panel">
-          <div className="direct-sale-panel-heading">
-            <div><h2>Lots actifs</h2><span>Poulets et pintades destinés à la vente directe.</span></div>
-            <div className="direct-sale-panel-actions">
-              <div className="direct-sale-segmented" aria-label="Filtrer les lots par espèce">
-                <button type="button" className={!speciesFilter ? "direct-sale-segment-active" : ""} onClick={() => setSpeciesFilter("")}>Tous</button>
-                <button type="button" className={speciesFilter === "poulet" ? "direct-sale-segment-active" : ""} onClick={() => setSpeciesFilter("poulet")}>Poulets</button>
-                <button type="button" className={speciesFilter === "pintade" ? "direct-sale-segment-active" : ""} onClick={() => setSpeciesFilter("pintade")}>Pintades</button>
-              </div>
-              <button type="button" className="direct-sale-primary" onClick={() => openLotForm()}>＋ Nouveau lot</button>
+      <section className="direct-sale-panel direct-sale-active-panel">
+        <div className="direct-sale-panel-heading">
+          <div><h2>Lots actifs</h2><span>Poulets et pintades destinés à la vente directe.</span></div>
+          <div className="direct-sale-panel-actions">
+            <div className="direct-sale-segmented" aria-label="Filtrer les lots par espèce">
+              <button type="button" className={!speciesFilter ? "direct-sale-segment-active" : ""} onClick={() => setSpeciesFilter("")}>Tous</button>
+              <button type="button" className={speciesFilter === "poulet" ? "direct-sale-segment-active" : ""} onClick={() => setSpeciesFilter("poulet")}>Poulets</button>
+              <button type="button" className={speciesFilter === "pintade" ? "direct-sale-segment-active" : ""} onClick={() => setSpeciesFilter("pintade")}>Pintades</button>
             </div>
+            <button type="button" className="direct-sale-primary" onClick={() => openLotForm()}>＋ Nouveau lot</button>
           </div>
-          <div className="poultry-table-wrap direct-sale-active-table-wrap">
-            <table className="poultry-table direct-sale-active-table">
-              <thead>
-                <tr>
-                  <th>N° lot</th>
-                  <th>Sujets restants</th>
-                  <th>Âge</th>
-                  <th>Livraison prévue</th>
-                  <th>Mortalité</th>
-                  <th>Statut</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activeLotsAffiches.map((lot) => {
-                  const age = Math.max(0, Math.floor((Date.now() - new Date(`${lot.arrival_date}T00:00:00`).getTime()) / 86400000));
-                  const taux = lot.initial_quantity > 0 ? (lot.mortality_count / lot.initial_quantity) * 100 : 0;
-                  const delivered = deliveredByLot.get(lot.id) || 0;
-                  const commande = prochaineCommande(orders, lot.id);
-                  return (
-                    <tr key={lot.id}>
-                      <td><button type="button" className="poultry-lot-link" onClick={() => { setSelectedLotId(lot.id); setLotDetailModal(true); }}>{lot.name}</button><small className="lot-cell-note">{speciesLabel(lot.species)} · {lot.location || "Emplacement non renseigné"}</small></td>
-                      <td className="lot-remaining"><strong>{formatNombre(lot.remaining_quantity)}</strong><small>sur {formatNombre(lot.initial_quantity)} · {formatNombre(delivered)} vendus</small></td>
-                      <td>{age} jours</td>
-                      <td>{commande ? <><strong>{formatDate(commande.delivery_date)}</strong><small className="lot-cell-note">Commande {commande.status === 'prete' ? 'prête' : 'à préparer'}</small></> : 'Aucune commande en attente'}</td>
-                      <td className={taux > 15 ? "poultry-danger-text" : "poultry-success-text"}>{formatNombre(taux, 2)} %</td>
-                      <td>
-                        <select
-                          className={`direct-sale-table-status direct-sale-status-${lot.status}`}
-                          value={lot.status}
-                          onChange={(event) => updateLotStatus(lot, event.target.value as DirectLot["status"])}
-                          aria-label={`Statut du lot ${lot.name}`}
-                        >
-                          <option value="elevage">En élevage</option>
-                          <option value="pret">Prêt à vendre</option>
-                          <option value="termine">Clôturer</option>
-                        </select>
-                      </td>
-                      <td>
-                        <div className="poultry-row-actions direct-sale-table-actions">
-                          <button type="button" className="poultry-action-delivery" title="Enregistrer une livraison" aria-label={`Enregistrer une livraison pour le lot ${lot.name}`} disabled={saving} onClick={() => commande ? prepareDelivery({ key: commande.batch_id || commande.id, lines: orders.filter(o => (o.status === 'a_preparer' || o.status === 'prete') && (commande.batch_id ? o.batch_id === commande.batch_id : o.id === commande.id)) }, lot.id) : prepareDelivery(undefined, lot.id)}>🚚</button>
-                          <LotActionsMenu lot={lot.name} disabled={saving} actions={[
-                            { label: 'Voir la fiche', icon: '👁', run: () => { setSelectedLotId(lot.id); setLotDetailModal(true); } },
-                            { label: 'Modifier le lot', icon: '✎', run: () => openLotForm(lot) },
-                            { label: 'Saisir une mortalité', icon: '✝', run: () => openMortality(lot) },
-                            { label: 'Supprimer le lot', icon: '🗑', danger: true, run: () => { void deleteLot(lot); } },
-                          ]} />
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {activeLotsAffiches.length === 0 && (
-                  <tr><td colSpan={7}><div className="poultry-empty">Aucun lot actif.</div></td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        </div>
+        <div className="poultry-table-wrap direct-sale-active-table-wrap">
+          <table className="poultry-table direct-sale-active-table">
+            <thead>
+              <tr>
+                <th>N° lot</th>
+                <th>Sujets restants</th>
+                <th>Âge</th>
+                <th>Livraison prévue</th>
+                <th>Mortalité</th>
+                <th>Statut</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {activeLotsAffiches.map((lot) => {
+                const age = Math.max(0, Math.floor((Date.now() - new Date(`${lot.arrival_date}T00:00:00`).getTime()) / 86400000));
+                const taux = lot.initial_quantity > 0 ? (lot.mortality_count / lot.initial_quantity) * 100 : 0;
+                const delivered = deliveredByLot.get(lot.id) || 0;
+                const commande = prochaineCommande(orders, lot.id);
+                return (
+                  <tr key={lot.id}>
+                    <td><button type="button" className="poultry-lot-link" onClick={() => { setSelectedLotId(lot.id); setLotDetailModal(true); }}>{lot.name}</button><small className="lot-cell-note">{speciesLabel(lot.species)} · {lot.location || "Emplacement non renseigné"}</small></td>
+                    <td className="lot-remaining"><strong>{formatNombre(lot.remaining_quantity)}</strong><small>sur {formatNombre(lot.initial_quantity)} · {formatNombre(delivered)} vendus</small></td>
+                    <td>{age} jours</td>
+                    <td>{commande ? <><strong>{formatDate(commande.delivery_date)}</strong><small className="lot-cell-note">Commande {commande.status === 'prete' ? 'prête' : 'à préparer'}</small></> : 'Aucune commande en attente'}</td>
+                    <td className={taux > 15 ? "poultry-danger-text" : "poultry-success-text"}>{formatNombre(taux, 2)} %</td>
+                    <td>
+                      <select
+                        className={`direct-sale-table-status direct-sale-status-${lot.status}`}
+                        value={lot.status}
+                        onChange={(event) => updateLotStatus(lot, event.target.value as DirectLot["status"])}
+                        aria-label={`Statut du lot ${lot.name}`}
+                      >
+                        <option value="elevage">En élevage</option>
+                        <option value="pret">Prêt à vendre</option>
+                        <option value="termine">Clôturer</option>
+                      </select>
+                    </td>
+                    <td>
+                      <div className="poultry-row-actions direct-sale-table-actions">
+                        <button type="button" className="poultry-action-delivery" title="Enregistrer une livraison" aria-label={`Enregistrer une livraison pour le lot ${lot.name}`} disabled={saving} onClick={() => commande ? prepareDelivery({ key: commande.batch_id || commande.id, lines: orders.filter(o => (o.status === 'a_preparer' || o.status === 'prete') && (commande.batch_id ? o.batch_id === commande.batch_id : o.id === commande.id)) }, lot.id) : prepareDelivery(undefined, lot.id)}>🚚</button>
+                        <LotActionsMenu lot={lot.name} disabled={saving} actions={[
+                          { label: 'Voir la fiche', icon: '👁', run: () => { setSelectedLotId(lot.id); setLotDetailModal(true); } },
+                          { label: 'Modifier le lot', icon: '✎', run: () => openLotForm(lot) },
+                          { label: 'Saisir une mortalité', icon: '✝', run: () => openMortality(lot) },
+                          { label: 'Supprimer le lot', icon: '🗑', danger: true, run: () => { void deleteLot(lot); } },
+                        ]} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {activeLotsAffiches.length === 0 && (
+                <tr><td colSpan={7}><div className="poultry-empty">Aucun lot actif.</div></td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="direct-sale-grid direct-sale-operations-stack">

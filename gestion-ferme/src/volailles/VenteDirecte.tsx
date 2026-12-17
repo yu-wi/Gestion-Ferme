@@ -1252,11 +1252,11 @@ export default function VenteDirecte() {
                 const commande = prochaineCommande(orders, lot.id);
                 return (
                   <tr key={lot.id}>
-                    <td><button type="button" className="poultry-lot-link" onClick={() => { setSelectedLotId(lot.id); setLotDetailModal(true); }}>{lot.name}</button><small className="lot-cell-note">{speciesLabel(lot.species)} · {lot.location || "Emplacement non renseigné"}</small></td>
-                    <td className="lot-remaining"><strong>{formatNombre(lot.remaining_quantity)}</strong><small>sur {formatNombre(lot.initial_quantity)} · {formatNombre(delivered)} vendus</small></td>
-                    <td>{age} jours</td>
-                    <td className={taux > 15 ? "poultry-danger-text" : "poultry-success-text"}>{formatNombre(taux, 2)} %</td>
-                    <td>
+                    <td data-label="N° lot"><button type="button" className="poultry-lot-link" onClick={() => { setSelectedLotId(lot.id); setLotDetailModal(true); }}>{lot.name}</button><small className="lot-cell-note">{speciesLabel(lot.species)} · {lot.location || "Emplacement non renseigné"}</small></td>
+                    <td data-label="Sujets restants" className="lot-remaining"><strong>{formatNombre(lot.remaining_quantity)}</strong><small>sur {formatNombre(lot.initial_quantity)} · {formatNombre(delivered)} vendus</small></td>
+                    <td data-label="Âge">{age} jours</td>
+                    <td data-label="Mortalité" className={taux > 15 ? "poultry-danger-text" : "poultry-success-text"}>{formatNombre(taux, 2)} %</td>
+                    <td data-label="Statut">
                       <select
                         className={`direct-sale-table-status direct-sale-status-${lot.status}`}
                         value={lot.status}
@@ -1268,7 +1268,7 @@ export default function VenteDirecte() {
                         <option value="termine">Clôturer</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Actions">
                       <div className="poultry-row-actions direct-sale-table-actions">
                         <button type="button" className="poultry-action-delivery" title="Enregistrer une livraison" aria-label={`Enregistrer une livraison pour le lot ${lot.name}`} disabled={saving} onClick={() => commande ? prepareDelivery({ key: commande.batch_id || commande.id, lines: orders.filter(o => (o.status === 'a_preparer' || o.status === 'prete') && (commande.batch_id ? o.batch_id === commande.batch_id : o.id === commande.id)) }, lot.id) : prepareDelivery(undefined, lot.id)}>🚚</button>
                         <LotActionsMenu lot={lot.name} disabled={saving} actions={[

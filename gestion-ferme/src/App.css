@@ -2258,11 +2258,79 @@
 .direct-sale-active-table-wrap {
   margin-top: 15px;
   overflow-x: auto;
+  container-type: inline-size;
 }
 
-.direct-sale-active-table th,
-.direct-sale-active-table td {
-  white-space: nowrap;
+.poultry-table.direct-sale-active-table {
+  min-width: 0;
+  table-layout: auto;
+}
+
+.direct-sale-active-table :is(th, td):is(:first-child, :nth-child(2)),
+.direct-sale-active-table .poultry-lot-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.direct-sale-active-table th:last-child {
+  text-align: center;
+}
+
+@container (max-width: 800px) {
+  .poultry-table.direct-sale-active-table :is(th, td) {
+    padding-inline: 5px;
+  }
+}
+
+@container (max-width: 559px) {
+  .direct-sale-active-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .direct-sale-active-table,
+  .direct-sale-active-table tbody {
+    display: block;
+  }
+
+  .direct-sale-active-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    border-top: 1px solid #e9eeeb;
+  }
+
+  .poultry-table.direct-sale-active-table td {
+    min-width: 0;
+    border: 0;
+    padding-block: 8px;
+  }
+
+  .direct-sale-active-table td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  .direct-sale-active-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #586a7c;
+  }
+
+  .direct-sale-active-table .direct-sale-table-status {
+    max-width: 100%;
+    padding-inline: 3px;
+  }
+
+  .direct-sale-active-table .direct-sale-table-actions {
+    justify-content: flex-start;
+  }
 }
 
 .direct-sale-table-actions {

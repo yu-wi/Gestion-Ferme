@@ -5,8 +5,6 @@ import { figerTarifsLot } from "../volailles/tarifsFigesService";
 import { verifierLivraisonsSica } from "../volailles/controlesCoherenceService";
 import toast from 'react-hot-toast';
 import LotActionsMenu from '../components/LotActionsMenu';
-import { chargerPages } from '../volailles/chargerPages';
-import { livraisonSicaPrevue } from '../volailles/livraisonPrevue';
 import ModalCloseButton from '../components/ModalCloseButton';
 import { formatMontant, formatNombre } from '../outils/formatNombre';
 import {
@@ -76,16 +74,6 @@ function genererEvenementsLot(dateArrivee: string): Evenement[] {
 
 
 function Volailles() {
-const [planningLivraisons, setPlanningLivraisons] = useState<Record<string, string> | null>(null);
-const [planningCharge, setPlanningCharge] = useState(false);
-useEffect(() => {
-  let actif = true;
-  chargerPages((a, b) => supabase.from('sica_delivery_schedule').select('id,lot_id,delivery_date').order('id').range(a, b))
-    .then(lignes => { if (actif) setPlanningLivraisons(Object.fromEntries(lignes.map(ligne => [ligne.lot_id, ligne.delivery_date]))); })
-    .catch(() => { if (actif) setPlanningLivraisons(null); })
-    .finally(() => { if (actif) setPlanningCharge(true); });
-  return () => { actif = false; };
-}, []);
 const [lots, setLots] = useState<LotVolaille[]>([]);
 const [nom, setNom] = useState('');
 const [quantite, setQuantite] = useState('');
@@ -1156,8 +1144,6 @@ return (
            const taux = lot.quantite > 0 ? (mortalitesLot / lot.quantite) * 100 : 0;
            const age = calculerAgeLot(lot);
            const vigilance = calculerVigilanceLot(lot);
-           const prevue = livraisonSicaPrevue(planningLivraisons?.[lot.id] || null, lot.livraisons.map(l => l.date), new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Martinique' }).format(new Date()));
-           const texteLivraison = !planningCharge ? 'Chargement…' : planningLivraisons === null ? 'Planning indisponible' : prevue.date ? `${prevue.retard ? 'À revoir · ' : ''}${new Date(`${prevue.date}T12:00:00`).toLocaleDateString('fr-FR')}` : 'Non planifiée';
            return (
              <article key={lot.id} className="poultry-mobile-card">
                <div className="poultry-mobile-card-heading">
@@ -1168,7 +1154,6 @@ return (
                  <span>Sujets restants <b>{formatNombre(sujetsRestants)}</b></span>
                  <span>Mortalité <b className={taux > 15 ? "poultry-danger-text" : ""}>{taux.toFixed(1)} %</b></span>
                </div>
-               <p className="lot-next-delivery">🚚 Livraison prévue : <strong>{texteLivraison}</strong></p>
                <div className="poultry-card-actions">
                  <button type="button" onClick={() => setDetailLot(lot)}><span aria-hidden="true">👁</span> Fiche</button>
                  <LotActionsMenu lot={lot.nom} disabled={saving} actions={[
@@ -1191,14 +1176,13 @@ return (
        </div>
 
        <div className="poultry-table-wrap">
-         <table className="poultry-table">
+         <table className="poultry-table sica-active-table">
            <thead>
              <tr>
                <th onClick={() => handleSort('nom')}>N° lot</th>
                <th onClick={() => handleSort('batiment')}>Bâtiment</th>
                <th>Sujets restants</th>
 	               <th onClick={() => handleSort('dateArrivee')} title="Trier par date d’arrivée">Âge / arrivée</th>
-	               <th>Livraison prévue</th>
 	               <th>Mortalité</th>
 	               <th>Vigilance</th>
 	               <th>Actions</th>
@@ -1211,15 +1195,12 @@ return (
 	               const taux = lot.quantite > 0 ? (mortalitesLot / lot.quantite) * 100 : 0;
 	               const age = calculerAgeLot(lot);
 	               const vigilance = calculerVigilanceLot(lot);
-           const prevue = livraisonSicaPrevue(planningLivraisons?.[lot.id] || null, lot.livraisons.map(l => l.date), new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Martinique' }).format(new Date()));
-           const texteLivraison = !planningCharge ? 'Chargement…' : planningLivraisons === null ? 'Planning indisponible' : prevue.date ? `${prevue.retard ? 'À revoir · ' : ''}${new Date(`${prevue.date}T12:00:00`).toLocaleDateString('fr-FR')}` : 'Non planifiée';
                return (
                  <tr key={lot.id}>
                    <td><button type="button" className="poultry-lot-link" onClick={() => setDetailLot(lot)}>{lot.nom}</button></td>
                    <td>{lot.batiment}</td>
                    <td className="lot-remaining"><strong>{formatNombre(sujetsRestants)}</strong><small>sur {formatNombre(lot.quantite)} à l’arrivée</small></td>
 	                   <td>{age} jours<small className="lot-cell-note">Arrivée le {new Date(`${lot.dateArrivee}T12:00:00`).toLocaleDateString("fr-FR")}</small></td>
-                   <td><span className={prevue.retard ? "poultry-danger-text" : ""}>{texteLivraison}</span></td>
 	                   <td className={taux > 15 ? "poultry-danger-text" : "poultry-success-text"}>{taux.toFixed(2)} %</td>
 	                   <td><span className={`poultry-vigilance poultry-vigilance-${vigilance.tone}`}>{vigilance.label}</span></td>
                    <td>
@@ -1243,7 +1224,7 @@ return (
                );
              })}
              {!sortedLots.length && (
-	               <tr><td colSpan={8}><div className="poultry-empty">Aucun lot actif à afficher.</div></td></tr>
+	               <tr><td colSpan={7}><div className="poultry-empty">Aucun lot actif à afficher.</div></td></tr>
              )}
            </tbody>
          </table>

@@ -906,7 +906,13 @@ const handleSaveAutoconsommation = async () => {
 };
 
 
-// Fonction pour enregistrer vente un lot
+const ouvrirVente = (lot: LotVolaille) => {
+  setSelectedLot(lot);
+  setFactureDate(lot.facture_date ?? '');
+  setResultatBrut(lot.resultat_brut?.toString() ?? '');
+  setVenteModalOpen(true);
+};
+
 const handleEnregistrerVente = async () => {
   if (saving) return;
   if (!selectedLot || !selectedLot.id) {
@@ -915,7 +921,7 @@ const handleEnregistrerVente = async () => {
     return;
   }
 
-  if (!resultatBrut || Number(resultatBrut) <= 0) {
+  if (!Number.isFinite(Number(resultatBrut)) || Number(resultatBrut) <= 0) {
     toast.error('Indiquez un montant brut positif.');
     return;
   }
@@ -926,20 +932,23 @@ const handleEnregistrerVente = async () => {
       .from('lots_volailles')
       .update({
         facture_date: factureDate || null,
-        resultat_brut: resultatBrut ? parseFloat(resultatBrut) : null,
+        resultat_brut: Number(resultatBrut),
       })
-      .eq('id', selectedLot.id);
+      .eq('id', selectedLot.id)
+      .select('id, facture_date, resultat_brut')
+      .single();
 
-    if (error) {
-      console.error('Erreur enregistrement vente :', error.message);
-      toast.error("La vente n'a pas pu être enregistrée.");
-    } else {
-      console.log('Vente enregistrée :', data);
-      setVenteModalOpen(false);
-      toast.success('Vente enregistrée.');
-    }
+    if (error) throw error;
+
+    const actualiserVente = (lot: LotVolaille) =>
+      lot.id === data.id ? { ...lot, ...data } : lot;
+    setLots(actuels => actuels.map(actualiserVente));
+    setDetailLot(actuel => actuel && actualiserVente(actuel));
+    setSelectedLot(null);
+    setVenteModalOpen(false);
+    toast.success('Vente enregistrée.');
   } catch (err) {
-    console.error('Erreur inattendue :', err);
+    console.error('Erreur enregistrement vente :', err);
     toast.error("La vente n'a pas pu être enregistrée.");
   } finally {
     setSaving(false);
@@ -1165,7 +1174,7 @@ return (
                  <LotActionsMenu lot={lot.nom} disabled={saving} actions={[
                    { label: 'Modifier le lot', icon: '✎', run: () => ouvrirModificationLot(lot) },
                    { label: 'Saisir une mortalité', icon: '✝', run: () => ouvrirMortaliteModal(lot.id) },
-                   { label: 'Enregistrer la vente', icon: '€', run: () => { setSelectedLot(lot); setVenteModalOpen(true); } },
+                   { label: 'Enregistrer la vente', icon: '€', run: () => { ouvrirVente(lot); } },
                    { label: 'Archiver le lot', icon: '🗃', run: () => { void archiverLot(lot.id); } },
                    { label: 'Supprimer le lot', icon: '🗑', danger: true, run: () => { void supprimerLot(lot); } },
                  ]} />
@@ -1224,7 +1233,7 @@ return (
                          { label: 'Voir la fiche', icon: '👁', run: () => setDetailLot(lot) },
                          { label: 'Modifier le lot', icon: '✎', run: () => ouvrirModificationLot(lot) },
                          { label: 'Saisir une mortalité', icon: '✝', run: () => ouvrirMortaliteModal(lot.id) },
-                         { label: 'Enregistrer la vente', icon: '€', run: () => { setSelectedLot(lot); setVenteModalOpen(true); } },
+                         { label: 'Enregistrer la vente', icon: '€', run: () => { ouvrirVente(lot); } },
                          { label: 'Archiver le lot', icon: '🗃', run: () => { void archiverLot(lot.id); } },
                          { label: 'Supprimer le lot', icon: '🗑', danger: true, run: () => { void supprimerLot(lot); } },
                        ]} />
@@ -1435,8 +1444,7 @@ return (
             <h3><span>€</span> Vente et autoconsommation</h3>
             <div>
               <button type="button" onClick={() => {
-                setSelectedLot(lotDetail);
-                setVenteModalOpen(true);
+                ouvrirVente(lotDetail);
               }}>＋ Vente</button>
               <button type="button" onClick={() => {
                 setSelectedLot(lotDetail);

@@ -110,6 +110,25 @@ const sacs = (n: number) => nombre(n) + (n > 1 || n < -1 ? ' sacs' : ' sac');
 const brouillon = (ligne?: SaisieQuotidienne) =>
   Boolean(ligne && (ligne.sacs || ligne.morts || ligne.secondAliment || ligne.secondSacs));
 
+function IconeMortalite() {
+  return (
+    <svg
+      className="sq-mort-icon"
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 12h5l3-8 3 16 3-8h4" />
+    </svg>
+  );
+}
+
 export default function SaisieQuotidienne() {
   const [filtre, setFiltre] = useState<'tous' | 'attente' | 'saisis'>('tous');
   const [selection, setSelection] = useState('');
@@ -438,7 +457,9 @@ export default function SaisieQuotidienne() {
               </button>
             </div>
           )}
-          <h3>Alimentation</h3>
+          <h3 className="sq-feed-title">
+            <IconeEau nom="produit" /> Alimentation
+          </h3>
           {consos.length ? (
             <div className="sq-record">
               <span>
@@ -519,7 +540,9 @@ export default function SaisieQuotidienne() {
             </>
           )}
           <div className="sq-mort">
-            <h3>Mortalités du jour</h3>
+            <h3>
+              <IconeMortalite /> Mortalités du jour
+            </h3>
             {morts.length ? (
               <div className="sq-record">
                 <span>✓ Déjà enregistrées · {morts.reduce((n, m) => n + Number(m.nombre ?? m.quantity), 0)}</span>
@@ -582,7 +605,7 @@ export default function SaisieQuotidienne() {
     <div className="daily-page sq">
       <header className="sq-top">
         <div className="sq-title">
-          <img src={chickenLogo} alt="" />
+          <span className="sq-logo" aria-hidden="true" style={{ maskImage: `url(${chickenLogo})` }} />
           <div>
             <h1>Saisie quotidienne</h1>
             <p>Alimentation et mortalités de vos lots en une seule fois.</p>
@@ -628,13 +651,17 @@ export default function SaisieQuotidienne() {
                   aria-valuemin={0}
                   aria-valuemax={lots.length || 1}
                   aria-valuenow={renseignes.length}
-                  style={{
-                    background:
-                      'conic-gradient(#119343 ' +
-                      (lots.length ? (renseignes.length / lots.length) * 100 : 0) +
-                      '%,#e6ebed 0)',
-                  }}
                 >
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <circle cx="24" cy="24" r="21" />
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="21"
+                      pathLength="100"
+                      strokeDasharray={`${lots.length ? (renseignes.length / lots.length) * 100 : 0} 100`}
+                    />
+                  </svg>
                   <b>
                     {renseignes.length}/{lots.length}
                   </b>
@@ -713,7 +740,7 @@ export default function SaisieQuotidienne() {
                         onClick={() => choisir(lot)}
                       >
                         <span className="sq-mark" aria-hidden="true">
-                          {fait ? '✓' : enCours ? '✎' : ''}
+                          {fait ? '✓' : enCours ? '✎' : '○'}
                         </span>
                         <span>
                           <strong>{lot.nom}</strong>
@@ -721,7 +748,9 @@ export default function SaisieQuotidienne() {
                             {categorie(lot)} · {nombre(lot.restants)} sujets
                           </small>
                         </span>
-                        <span className="sq-badge">{enCours ? 'Brouillon' : fait ? 'Saisi' : 'À renseigner'}</span>
+                        <span className={fait && !enCours ? 'sr-only' : 'sq-badge'}>
+                          {enCours ? 'Brouillon' : fait ? 'Saisi' : 'À renseigner'}
+                        </span>
                         <IconeEau nom="chevron" />
                       </button>
                     );
@@ -756,6 +785,7 @@ export default function SaisieQuotidienne() {
                   {sacs(totalSacs)}
                 </span>
                 <span>
+                  <IconeMortalite />
                   {nombre(totalMorts)} mortalité{totalMorts > 1 ? 's' : ''}
                 </span>
                 <button

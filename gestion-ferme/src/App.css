@@ -4,8 +4,8 @@
 
 .app-shell {
   min-height: 100vh;
-  background: #f5f7f6;
-  color: #13263a;
+  background: var(--ferme-fond);
+  color: var(--ferme-texte);
 }
 
 .app-sidebar {
@@ -17,9 +17,7 @@
   flex-direction: column;
   padding: 24px 16px 18px;
   color: white;
-  background:
-    linear-gradient(180deg, rgba(0, 75, 55, 0.98), rgba(0, 51, 39, 0.99)),
-    #004c38;
+  background: var(--ferme-identite);
   box-shadow: 12px 0 34px rgba(16, 43, 34, 0.12);
 }
 
@@ -98,7 +96,7 @@
 
 .app-nav-link-active {
   color: white;
-  background: #138a3e;
+  background: var(--ferme-action);
   box-shadow: 0 7px 18px rgba(0, 0, 0, 0.12);
 }
 
@@ -166,14 +164,15 @@
   font-weight: 600;
 }
 
-.app-nav-sublink:hover,
-.app-nav-sublink-active {
-  color: white;
-  background: rgba(19, 138, 62, 0.55);
+.app-nav-sublink:hover {
+  color: var(--ferme-surface);
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.app-nav-sublink span {
-  color: #79d397;
+.app-nav-sublink-active,
+.app-nav-sublink-active:hover {
+  color: var(--ferme-surface);
+  background: var(--ferme-action);
 }
 
 .app-nav-icon {
@@ -7910,7 +7909,7 @@
     gap: 12px;
     padding: 9px 14px;
     color: white;
-    background: #00503a;
+    background: var(--ferme-identite);
     box-shadow: 0 4px 18px rgba(19, 55, 43, 0.15);
   }
 
@@ -8521,7 +8520,7 @@
 :where(.planning-page,.planning-main-grid,.lot-analysis-bottom-grid,.history-filters,.history-summary-grid) > * { min-width: 0; }
 .history-date-filter input { min-width: 0; max-width: 100%; }
 @media screen and (max-width: 1024px) {
-  .app-mobile-header { position: sticky; top: 0; z-index: 35; display: flex; min-height: 66px; align-items: center; gap: 12px; padding: 9px 16px; color: white; background: #00503a; }
+  .app-mobile-header { position: sticky; top: 0; z-index: 35; display: flex; min-height: 66px; align-items: center; gap: 12px; padding: 9px 16px; color: white; background: var(--ferme-identite); }
   .app-mobile-brand { font-size: 16px; font-weight: 800; }
   .app-mobile-subtitle { margin-top: 0; font-size: 11px; }
   .app-sidebar { width: min(86vw, 290px); transform: translateX(-105%); transition: transform 200ms ease; }
@@ -8691,17 +8690,17 @@
 }
 
 /* Navigation commune a toutes les pages Volailles, historiques inclus. */
-.poultry-navigation { position: sticky; top: 0; z-index: 30; max-width: 1480px; margin: 0 auto; padding: 8px 0 0; background: #f5f8f6; border-bottom: 1px solid #d7e4dc; }
+.poultry-navigation { position: sticky; top: 0; z-index: 30; max-width: 1480px; margin: 0 auto; padding: 8px 0 0; background: var(--ferme-fond); border-bottom: 1px solid var(--ferme-bordure); }
 .poultry-navigation-row { display: flex; align-items: center; min-width: 0; gap: 4px; }
 .poultry-navigation-links { position: relative; display: flex; flex: 1; gap: 8px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-.poultry-navigation-links a { display: flex; align-items: center; flex: 0 0 auto; white-space: nowrap; min-height: 44px; padding: 10px 12px; color: #526d7b; text-decoration: none; font-size: 13px; font-weight: 650; border-bottom: 3px solid transparent; }
-.poultry-navigation-links a[aria-current="page"] { color: #08783d; background: #eaf4ed; border-bottom-color: #08783d; border-radius: 8px 8px 0 0; }
-.poultry-nav-arrow { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 0; border: 1px solid #d7e4dc; border-radius: 8px; background: #fff; color: #08783d; font-size: 24px; }
+.poultry-navigation-links a { display: flex; align-items: center; flex: 0 0 auto; white-space: nowrap; min-height: 44px; padding: 10px 12px; color: var(--ferme-secondaire); text-decoration: none; font-size: 13px; font-weight: 650; border-bottom: 3px solid transparent; }
+.poultry-navigation-links a[aria-current="page"] { color: var(--ferme-action); background: var(--ferme-selection); border-bottom-color: var(--ferme-action); border-radius: 8px 8px 0 0; }
+.poultry-nav-arrow { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--ferme-bordure); border-radius: 8px; background: var(--ferme-surface); color: var(--ferme-action); font-size: 24px; }
 .poultry-nav-arrow:disabled { opacity: .35; cursor: default; }
 .poultry-lot-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
-.poultry-lot-tabs > span { margin-right: auto; color: #526d7b; font-size: 13px; font-weight: 600; }
-.poultry-lot-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid #d7e4dc; border-radius: 8px; background: #fff; color: #315344; text-decoration: none; font-weight: 600; font-size: 13px; }
-.poultry-lot-tabs a[aria-current="page"] { background: #08783d; border-color: #08783d; color: #fff; }
+.poultry-lot-tabs > span { margin-right: auto; color: var(--ferme-secondaire); font-size: 13px; font-weight: 600; }
+.poultry-lot-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--ferme-bordure); border-radius: 8px; background: var(--ferme-surface); color: var(--ferme-texte); text-decoration: none; font-weight: 600; font-size: 13px; }
+.poultry-lot-tabs a[aria-current="page"] { background: var(--ferme-action); border-color: var(--ferme-action); color: var(--ferme-surface); }
 @media (max-width: 1024px) { .poultry-navigation { top: 66px; } .poultry-lot-tabs > span { flex: 1 1 100%; margin: 0; } .poultry-lot-tabs { gap: 6px; } .poultry-lot-tabs a { flex: 1; justify-content: center; } }
 #detail-economique { scroll-margin-top: 220px; }
 @media print { .poultry-navigation { display: none !important; } }
@@ -8865,7 +8864,7 @@
 @media(max-width:1050px) { .water-analysis-layout { grid-template-columns: 245px minmax(0,1fr); } .water-analysis-sidebar, .water-analysis-main { padding: 15px; } }
 @media(max-width:760px) { .water-analysis-layout { grid-template-columns: minmax(0,1fr); } .water-analysis-sidebar .water-analysis-controls { flex-direction: row; } .water-analysis-sidebar .water-analysis-controls label { flex: 1 1 150px; } .water-analysis-sidebar .water-basin-filters { flex-direction: row; gap: 14px; } .water-latest-panel { padding: 16px; gap: 15px; } .water-latest-panel .aquaponie-last-measure { flex-basis: 100%; gap: 8px; } .water-latest-panel .aquaponie-last-measure > div { padding: 10px; } .water-latest-panel .aquaponie-last-measure strong { font-size: 19px; } .water-latest-panel .aquaponie-last-measure small { font-size: 11px; } .water-new-measure { width: 100%; } .water-analysis .water-readings { padding: 12px; } }
 .water-icon { width: 22px; height: 22px; display: inline-block; vertical-align: middle; flex-shrink: 0; }
-.water-icon-bubble { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #e4f6e9; color: #008a35; flex-shrink: 0; }
+.water-icon-bubble { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ferme-stock-clair); color: var(--ferme-stock); flex-shrink: 0; }
 .water-icon-bubble.orange { color: #ed9000; background: #fff0d2; }
 .aquaponie-heading h1 > span { display: inline-flex; align-items: center; justify-content: center; }
 .aquaponie-heading h1 > span .water-icon { width: 30px; height: 30px; color: #009bd2; }
@@ -8888,8 +8887,8 @@
 .water-analysis .water-product-markers { padding: 18px; }
 .water-basin-summary article { position: relative; }
 .water-basin-summary article > strong { display: flex; align-items: center; gap: 10px; }
-.water-basin-summary .water-icon-bubble { width: 38px; height: 38px; color: inherit; background: #e3f3ec; }
-.water-basin-summary .water-summary-last { padding: 10px; border-radius: 9px; background: #eaf5ef; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.water-basin-summary .water-icon-bubble { width: 38px; height: 38px; color: var(--ferme-stock); background: var(--ferme-stock-clair); }
+.water-basin-summary .water-summary-last { padding: 10px; border-radius: 9px; background: var(--ferme-stock-clair); display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
 .water-summary-last small { font-weight: 400; font-size: 11px; }
 .water-table-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; }
 .water-reading-actions .water-icon { width: 19px; height: 19px; }
@@ -8974,9 +8973,9 @@
 @media(max-width:1100px) { .aqua-resume-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); } .aqua-resume-middle, .aqua-resume-bottom { grid-template-columns: minmax(0,1fr); } }
 @media(max-width:480px) { .aqua-resume-kpis { gap: 10px; } .aqua-resume-kpis > article { padding: 12px; gap: 9px; flex-direction: column; } .aqua-resume-kpis h3 { font-size: 13px; } .aqua-resume-panel { padding: 14px; } .aqua-resume-panel h2 { font-size: 18px; } .aqua-resume-basins > article { gap: 10px; } .aqua-basin-values { padding-left: 0; border: 0; flex: 1 1 100px; } .water-analysis-compact .water-analysis-main { padding: 14px; } .water-analysis-compact .water-analysis-main > h3 { margin: 10px 0 0; font-size: 18px; min-height: 0; } .water-analysis-compact .water-time-chart { height: 260px; } }
 /* Même hiérarchie de navigation et de titre que les pages Volailles. */
-.aquaponie-page .aquaponie-navigation { margin: 0 0 28px; padding: 8px 0 0; gap: 8px; border-bottom: 1px solid #d7e4dc; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-.aquaponie-navigation button { display: flex; align-items: center; flex: 0 0 auto; min-height: 44px; padding: 10px 12px; white-space: nowrap; color: #526d7b; font-size: 13px; font-weight: 650; border: 0; border-bottom: 3px solid transparent; background: none; }
-.aquaponie-navigation button.poultry-tab-active { color: #08783d; background: #eaf4ed; border-bottom: 3px solid #08783d; border-radius: 8px 8px 0 0; }
+.aquaponie-page .aquaponie-navigation { margin: 0 0 28px; padding: 8px 0 0; gap: 8px; border-bottom: 1px solid var(--ferme-bordure); flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.aquaponie-navigation button { display: flex; align-items: center; flex: 0 0 auto; min-height: 44px; padding: 10px 12px; white-space: nowrap; color: var(--ferme-secondaire); font-size: 13px; font-weight: 650; border: 0; border-bottom: 3px solid transparent; background: none; }
+.aquaponie-navigation button.poultry-tab-active { color: var(--ferme-action); background: var(--ferme-selection); border-bottom: 3px solid var(--ferme-action); border-radius: 8px 8px 0 0; }
 .aquaponie-page .aquaponie-heading { align-items: flex-end; margin-bottom: 20px; }
 .aquaponie-page .aquaponie-heading h1 { font-size: 32px; line-height: 1.2; gap: 12px; }
 .aquaponie-page .aquaponie-heading h1 > span { width: auto; height: auto; border-radius: 0; background: none; color: #14833d; }

@@ -1,4 +1,5 @@
-import { Navigate, Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import { moduleDePage } from './components/PageHeader';
 import Header from './components/Header';
 import PoultryNavigation from './components/PoultryNavigation';
 import Footer from './components/Footer';
@@ -30,6 +31,7 @@ import Archives from './volailles/Archives';
 
 
 function App() {
+  const { pathname } = useLocation();
   return (
     <AuthGate>
       {(session, profile) => {
@@ -41,7 +43,7 @@ function App() {
           (session.user.email ?? '').split('@')[0];
 
         return (
-          <div className="app-shell">
+          <div className="app-shell" data-module={moduleDePage(pathname)}>
             <Header
               userEmail={userName}
               userRole={profile?.role || (legacyUserName ? "admin" : undefined)}

@@ -1,3 +1,5 @@
+import { ActionIcon } from '../components/ActionButton';
+import PageHeader from '../components/PageHeader';
 import Poissons from '../aquaponie/Poissons';
 import AjoutsEauCircuit from '../aquaponie/AjoutsEauCircuit';
 import {useSearchParams} from 'react-router-dom';
@@ -483,6 +485,17 @@ export default function Aquaponie() {
 
   if (loading) return <div className="dashboard-loading">Chargement de l'aquaponie...</div>;
 
+  const entetes = {
+    resume: ['Résumé aquaponie', 'Vue d’ensemble de votre système aquaponique.', 'goutte'],
+    parametres: ['Paramètres eau', 'Suivez les mesures et la qualité de l’eau.', 'produit'],
+    poissons: ['Lots de poissons', 'Suivez les effectifs et la croissance des poissons.', 'poisson'],
+    bassins: ['Bassins aquaponie', 'Consultez les bassins et leurs caractéristiques.', 'bassin'],
+    cuves: ['Cuves aquaponie', 'Suivez les cuves de votre installation.', 'cuve'],
+    cultures: ['Cultures aquaponie', 'Suivez les plantations et leur développement.', 'plante'],
+    recoltes: ['Récoltes aquaponie', 'Consultez les quantités récoltées par culture.', 'recolte'],
+  } as const;
+  const [titre, description, icone] = entetes[activeTab];
+
   return (
     <div className="aquaponie-page">
 
@@ -496,16 +509,18 @@ export default function Aquaponie() {
         <button type="button" className={activeTab === "recoltes" ? "poultry-tab-active" : ""} onClick={() => setActiveTab("recoltes")}>Récoltes</button>
       </nav>
 
-      <header className="aquaponie-heading">
-        <div>
-          <h1>{({resume:'Résumé aquaponie',parametres:'Paramètres eau',poissons:'Lots de poissons',bassins:'Bassins aquaponie',cuves:'Cuves aquaponie',cultures:'Cultures aquaponie',recoltes:'Récoltes aquaponie'})[activeTab]} <span><IconeEau nom="goutte"/></span></h1>
-          <p>{activeTab==='resume'?'Vue d’ensemble de votre système aquaponique.':"Suivi des bassins, paramètres de l'eau et cultures."}</p>
-        </div>
-        {activeTab === "resume" && <div className="aquaponie-heading-actions">
-          <button type="button" onClick={() => openMeasure()}>＋ Mesure eau</button>
-          <button type="button" onClick={() => openCulture()}>＋ Culture</button>
-        </div>}
-      </header>
+      <PageHeader icon={icone} title={titre} subtitle={description}>
+        {activeTab === "resume" && (
+          <>
+            <button type="button" onClick={() => openMeasure()}>
+              <ActionIcon name="add" /> Mesure eau
+            </button>
+            <button type="button" onClick={() => openCulture()}>
+              <ActionIcon name="add" /> Culture
+            </button>
+          </>
+        )}
+      </PageHeader>
 
 
       {!databaseReady && (

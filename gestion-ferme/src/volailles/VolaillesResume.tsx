@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { verifierConsommationIdentique } from "./controlesCoherenceService";
@@ -594,12 +595,11 @@ export default function VolaillesResume() {
 
   return (
     <div className="poultry-page poultry-summary-page">
-      <header className="poultry-heading">
-        <div>
-          <h1>Résumé volailles <span>♧</span></h1>
-          <p>Vos actions du jour, vos lots actifs et les prochaines échéances.</p>
-        </div>
-      </header>
+      <PageHeader
+        icon="volaille"
+        title="Résumé volailles"
+        subtitle="Vos actions du jour, vos lots actifs et les prochaines échéances."
+      />
 
 
 

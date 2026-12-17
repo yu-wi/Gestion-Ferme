@@ -1,9 +1,10 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { LinkProps } from 'react-router-dom';
-export type ActionIconName = 'add' | 'edit' | 'download' | 'print' | 'filter' | 'reset' | 'money' | 'back' | 'lock' | 'menu' | 'close';
+export type ActionIconName = 'save' | 'add' | 'edit' | 'download' | 'print' | 'filter' | 'reset' | 'money' | 'back' | 'lock' | 'menu' | 'close';
 export function ActionIcon({name}:{name:ActionIconName}) {
   const paths:Record<ActionIconName,ReactNode>={
+    save:<path d="M5 12l5 5L20 6"/>,
     add:<path d="M12 5v14M5 12h14"/>,edit:<><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></>,
     download:<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>,
     print:<><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/><path d="M17 11h.01"/></>,

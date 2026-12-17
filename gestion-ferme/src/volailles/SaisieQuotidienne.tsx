@@ -1,5 +1,5 @@
+import PageHeader from '../components/PageHeader';
 import './SaisieQuotidienne.css';
-import chickenLogo from '../assets/chicken.svg';
 import IconeEau from '../aquaponie/IconeEau';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -603,14 +603,11 @@ export default function SaisieQuotidienne() {
   ] as const;
   return (
     <div className="daily-page sq">
-      <header className="sq-top">
-        <div className="sq-title">
-          <span className="sq-logo" aria-hidden="true" style={{ maskImage: `url(${chickenLogo})` }} />
-          <div>
-            <h1>Saisie quotidienne</h1>
-            <p>Alimentation et mortalités de vos lots en une seule fois.</p>
-          </div>
-        </div>
+      <PageHeader
+        icon="releve"
+        title="Saisie quotidienne"
+        subtitle="Alimentation et mortalités de vos lots en une seule fois."
+      >
         <input
           type="date"
           aria-label="Date de saisie"
@@ -619,8 +616,8 @@ export default function SaisieQuotidienne() {
           disabled={blocage || !!edition}
           onChange={(e) => changerDate(e.target.value)}
         />
-        <small>ⓘ Sacs entiers de 25 kg · Les champs vides sont ignorés</small>
-      </header>
+        <small>Sacs entiers de 25 kg · Les champs vides sont ignorés</small>
+      </PageHeader>
       {message && (
         <div role="alert" className="daily-alert">
           {message} {!donnees && <button onClick={() => void chargerInitial()}>Réessayer</button>}

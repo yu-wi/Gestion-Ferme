@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -191,12 +192,11 @@ export default function TableauDeBordEconomie() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <div>
-        <h1 className="text-2xl font-bold">Analyse économique</h1>
-        <p className="text-sm text-gray-600">
-          Chiffre d’affaires, charges et rentabilité des lots archivés.
-        </p>
-      </div>
+      <PageHeader
+        icon="analyse"
+        title="Analyse économique"
+        subtitle="Chiffre d’affaires, charges et rentabilité des lots archivés."
+      />
 
       <input
         type="search"

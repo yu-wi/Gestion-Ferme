@@ -1,3 +1,4 @@
+import PageHeader, { PageIcon, type PageIconName } from '../components/PageHeader';
 import chickenIcon from '../assets/chicken.svg';
 import fishIcon from '../assets/fish.svg';
 import sheepIcon from '../assets/sheep.svg';
@@ -132,6 +133,16 @@ const dateDuJour = () =>
     month: "long",
     year: "numeric",
   });
+
+function iconeMeteo(code: number): PageIconName {
+  if (code === 0) return 'soleil';
+  if ([95, 96, 99].includes(code)) return 'orage';
+  if ([1, 2].includes(code)) return 'eclaircies';
+  if ([45, 48].includes(code)) return 'brume';
+  if ([51, 53, 55, 56, 57].includes(code)) return 'bruine';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'pluie';
+  return 'nuage';
+}
 
 const meteoCode = (code: number) => {
   if (code === 0) return { icon: "☀", label: "Ensoleillé" };
@@ -630,31 +641,35 @@ export default function Accueil({ userName }: AccueilProps) {
 
   return (
     <div className="dashboard-page">
-      <header className="dashboard-heading">
-        <div>
-          <h1>Bonjour {userName || "à vous"}</h1>
-          <p>Voici un aperçu de votre exploitation.</p>
+      <PageHeader
+        icon="accueil"
+        title={<>Bonjour {userName || "à vous"}</>}
+        subtitle="Voici un aperçu de votre exploitation."
+      >
+        <button
+          type="button"
+          className="dashboard-weather-widget"
+          onClick={() => setMeteoOpen(true)}
+          aria-label="Afficher les prévisions météo de Sainte-Luce"
+        >
+          <span className="dashboard-weather-icon">
+            <PageIcon name={meteo ? iconeMeteo(meteo.code) : meteoErreur ? "alerte" : "historique"} />
+          </span>
+          <span>
+            <strong>
+              {meteo ? `${Math.round(meteo.temperature)} °C` : meteoErreur ? "Indisponible" : "Chargement"}
+            </strong>
+            <small>
+              {meteo
+                ? `Pluie ${Math.round(meteo.pluie)} % · Vent ${Math.round(meteo.vent)} km/h`
+                : "Sainte-Luce"}
+            </small>
+          </span>
+        </button>
+        <div className="dashboard-date">
+          <span>{dateDuJour()}</span>
         </div>
-        <div className="dashboard-heading-tools">
-          <button
-            type="button"
-            className="dashboard-weather-widget"
-            onClick={() => setMeteoOpen(true)}
-            aria-label="Afficher les prévisions météo de Sainte-Luce"
-          >
-            <span className="dashboard-weather-icon">
-              {meteo ? meteoCode(meteo.code).icon : meteoErreur ? "!" : "◌"}
-            </span>
-            <span>
-              <strong>{meteo ? `${Math.round(meteo.temperature)} °C` : meteoErreur ? "Indisponible" : "Chargement"}</strong>
-              <small>{meteo ? `Pluie ${Math.round(meteo.pluie)} % · Vent ${Math.round(meteo.vent)} km/h` : "Sainte-Luce"}</small>
-            </span>
-          </button>
-          <div className="dashboard-date">
-            <span>{dateDuJour()}</span>
-          </div>
-        </div>
-      </header>
+      </PageHeader>
 
       <nav className="dashboard-production-shortcuts" aria-label="Accès aux productions">
         {[{ to: '/volailles', label: 'Volailles', icon: chickenIcon }, { to: '/aquaponie', label: 'Aquaponie', icon: fishIcon }, { to: '/ovins', label: 'Ovins', icon: sheepIcon }, { to: '/cultures', label: 'Cultures', icon: plantsIcon }].map(production => <Link key={production.to} to={production.to}><img src={production.icon} alt="" aria-hidden="true"/><strong>{production.label}</strong><span aria-hidden="true">→</span></Link>)}
@@ -663,7 +678,7 @@ export default function Accueil({ userName }: AccueilProps) {
       <section className="dashboard-workspace-grid">
         <article className="dashboard-panel dashboard-tasks-panel">
           <div className="dashboard-section-heading">
-            <PanelTitle icon="✓" title="Tâches à faire" />
+            <PanelTitle icon="taches" title="Tâches à faire" />
             <button type="button" className="dashboard-outline-button" onClick={() => openTaskModal()}>
               ＋ Ajouter une tâche
             </button>
@@ -702,7 +717,7 @@ export default function Accueil({ userName }: AccueilProps) {
 
         <article className="dashboard-panel dashboard-notes-panel">
           <div className="dashboard-section-heading">
-            <PanelTitle icon="▤" title="Notes" />
+            <PanelTitle icon="releve" title="Notes" />
             <button type="button" className="dashboard-outline-button" onClick={() => openNoteModal()}>
               ＋ Nouvelle note
             </button>
@@ -738,7 +753,7 @@ export default function Accueil({ userName }: AccueilProps) {
 
       <section className="dashboard-grid">
         <article className="dashboard-panel dashboard-production">
-          <PanelTitle icon="◔" title="Aperçu de la production" />
+          <PanelTitle icon="analyse" title="Aperçu de la production" />
           <div className="production-content">
             <div
               className="production-ring"
@@ -762,7 +777,7 @@ export default function Accueil({ userName }: AccueilProps) {
 
         <article className="dashboard-panel dashboard-today-planning">
           <div className="panel-title-row">
-            <PanelTitle icon="✓" title="Tâches du jour" />
+            <PanelTitle icon="taches" title="Tâches du jour" />
             <Link className="dashboard-text-link dashboard-today-link" to="/planning">Planning →</Link>
           </div>
           <p className="dashboard-section-subtitle">Événements prévus aujourd’hui dans le planning.</p>
@@ -791,7 +806,7 @@ export default function Accueil({ userName }: AccueilProps) {
 
         <article className="dashboard-panel dashboard-lots">
           <div className="panel-title-row">
-            <PanelTitle icon="▤" title="Lots SICA Madras" />
+            <PanelTitle icon="releve" title="Lots SICA Madras" />
             <Link className="dashboard-primary-link" to="/volailles">
               Gérer les lots →
             </Link>
@@ -824,14 +839,14 @@ export default function Accueil({ userName }: AccueilProps) {
 
         <aside className="dashboard-side-column">
           <article className="dashboard-panel dashboard-feed-card">
-            <PanelTitle icon="▣" title="Alimentation" />
+            <PanelTitle icon="recolte" title="Alimentation" />
             <span>Stock disponible</span>
             <strong>{formatNombre(stockKg / POIDS_SAC_KG)} sacs</strong>
             <Link to="/volailles/alimentation">Gérer l’alimentation →</Link>
           </article>
           <article className="dashboard-panel dashboard-reminders">
             <div className="panel-title-row">
-              <PanelTitle icon="!" title="Alertes et rappels" />
+              <PanelTitle icon="alerte" title="Alertes et rappels" />
               <span className="dashboard-alert-count">{alertesPrioritaires.length}</span>
             </div>
             <div className="dashboard-alert-list">
@@ -958,10 +973,10 @@ export default function Accueil({ userName }: AccueilProps) {
   );
 }
 
-function PanelTitle({ icon, title }: { icon: string; title: string }) {
+function PanelTitle({ icon, title }: { icon: PageIconName; title: string }) {
   return (
     <div className="panel-title">
-      <span>{icon}</span>
+      <span><PageIcon name={icon} /></span>
       <h2>{title}</h2>
     </div>
   );

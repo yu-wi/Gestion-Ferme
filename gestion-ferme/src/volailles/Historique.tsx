@@ -1,3 +1,4 @@
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -6,7 +7,7 @@ import ModalCloseButton from "../components/ModalCloseButton";
 import { formatMontant, formatNombre, formatPoids } from "../outils/formatNombre";
 import { chargerTarifsFiges } from "./tarifsFigesService";
 import { elementsManquantsLot, type ElementManquant } from "./lotACompleter";
-import { ActionButton } from "../components/ActionButton";
+import { ActionButton, ActionIcon } from "../components/ActionButton";
 import StatutCharge from "./StatutCharge";
 import Charges from "./Charges";
 import { calculerChargesLot } from "./chargesLot";
@@ -348,13 +349,15 @@ export default function Historique() {
 
   return (
     <div className="history-page">
-      <header className="history-heading">
-        <div>
-          <h1><span>▣</span> Historique SICA Madras</h1>
-          <p>Lots archivés, résultats et livraisons.</p>
-        </div>
-        <button type="button" onClick={() => window.print()}>▤ Exporter PDF</button>
-      </header>
+      <PageHeader
+        icon="historique"
+        title="Historique SICA Madras"
+        subtitle="Lots archivés, résultats et livraisons."
+      >
+        <button type="button" onClick={() => window.print()}>
+          <ActionIcon name="print" /> Exporter PDF
+        </button>
+      </PageHeader>
 
 
 
@@ -498,7 +501,7 @@ export default function Historique() {
 
       {lotAnalyse && (
         <section className="history-analysis-callout">
-          <span>☼</span>
+          <span><PageIcon name="analyse" /></span>
           <div>
             <h2>Analyse du lot {lotAnalyse.nom}</h2>
             <p>Consultez ses performances de production, ses livraisons, ses mortalités et son résultat économique.</p>

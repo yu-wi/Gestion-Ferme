@@ -11,8 +11,23 @@
   --ferme-texte: #183247;
   --ferme-fond: #F4F6F8;
   --ferme-surface: #FFFFFF;
-  --ferme-bordure: #DCE3EA;
-  --ferme-secondaire: #52677A;
+  --ferme-bordure: #E2E8F0;
+  --ferme-secondaire: #64748B;
+  --ferme-ovins: #B45309;
+  --ferme-planning: #7C3AED;
+  --ferme-administration: #475569;
+  --ferme-outils: var(--ferme-secondaire);
+  --page-title: 30px;
+  --page-subtitle: 15px;
+  --page-section: 19px;
+  --page-card: 16px;
+  --page-body: 14px;
+  --page-small: 13px;
+  --page-space: 20px;
+  --page-gap: 14px;
+  --page-icon-box: 54px;
+  --page-icon: 28px;
+  --page-control: 44px;
   --ferme-selection: color-mix(in srgb, var(--ferme-action) 5%, var(--ferme-surface));
   --ferme-suggestion: color-mix(in srgb, var(--ferme-attente) 7%, var(--ferme-surface));
   --ferme-stock-clair: color-mix(in srgb, var(--ferme-stock) 7%, var(--ferme-surface));
@@ -73,4 +88,28 @@ p {
 .react-calendar {
   width: 100% !important;
   max-width: 100% !important;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --page-title: 26px;
+    --page-subtitle: 14px;
+    --page-section: 18px;
+    --page-space: 16px;
+    --page-gap: 12px;
+    --page-icon-box: 46px;
+    --page-icon: 24px;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --page-title: 22px;
+    --page-section: 17px;
+    --page-card: 15px;
+    --page-small: 12px;
+    --page-space: 12px;
+    --page-gap: 10px;
+    --page-icon-box: 40px;
+    --page-icon: 22px;
+  }
 }

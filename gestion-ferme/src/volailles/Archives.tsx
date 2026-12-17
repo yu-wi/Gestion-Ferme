@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -39,14 +40,18 @@ export default function Archives() {
   const lots = donnees.lots.filter(l => l.poultry_closed_on.startsWith(String(annee)));
   const photo = donnees.photos.find(p => p.year === annee);
   return <div className="inventory-page poultry-archives">
-    <header className="inventory-heading">
-      <div><span className="inventory-heading-icon">▤</span><div>
-        <h1>Archives</h1><p>Situation au 31 décembre · Martinique</p>
-      </div></div>
-      <label>Année <select value={annee} onChange={e => setParams({annee:e.target.value})}>
-        {[...annees].sort((a,b)=>b-a).map(y => <option key={y}>{y}</option>)}
-      </select></label>
-    </header>
+    <PageHeader icon="archives" title="Archives" subtitle="Situation au 31 décembre · Martinique">
+      <label>
+        Année{" "}
+        <select value={annee} onChange={(e) => setParams({ annee: e.target.value })}>
+          {[...annees]
+            .sort((a, b) => b - a)
+            .map((y) => (
+              <option key={y}>{y}</option>
+            ))}
+        </select>
+      </label>
+    </PageHeader>
     <section className="direct-sale-panel">
       <h2>Lots clôturés</h2>
       {!lots.length && <p>Aucune clôture datée pour cette année.</p>}

@@ -8462,7 +8462,7 @@
     width: 100%; min-width: 0; max-width: 100%; margin: 0; padding: 20px 0 0;
   }
   .app-main > * { min-width: 0; }
-  .app-main h1 { font-size: 24px !important; line-height: 1.25 !important; overflow-wrap: anywhere; }
+  .app-main h1:not(.page-copy h1) { font-size: 24px !important; line-height: 1.25 !important; overflow-wrap: anywhere; }
   .app-main :is(.dashboard-heading,.poultry-heading,.planning-heading,.backup-heading,.settings-heading,.aquaponie-heading,.feed-heading,.history-heading,.analysis-heading,.direct-sale-heading,.inventory-heading) {
     min-width: 0; margin: 0 0 16px; padding: 0; border: 0; background: transparent;
   }
@@ -8482,8 +8482,8 @@
   .poultry-tabs, .poultry-summary-page .poultry-tabs { width: 100%; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
   .poultry-tabs :is(a,button) { flex: 0 0 auto; min-height: 44px; padding: 10px 12px; scroll-snap-align: start; white-space: nowrap; }
   .history-panel-heading > div, .history-card-heading, .lot-analysis-heading > div:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
-  .responsive-action-compact { flex: 0 0 44px !important; width: 44px !important; min-width: 44px; min-height: 44px; padding: 10px !important; }
-  .responsive-action-compact .responsive-action-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .responsive-action-compact:not(.page-actions > *) { flex: 0 0 44px !important; width: 44px !important; min-width: 44px; min-height: 44px; padding: 10px !important; }
+  .responsive-action-compact:not(.page-actions > *) .responsive-action-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .app-main .history-filters > .responsive-action { justify-self: end; }
   .charge-category { flex-wrap: wrap; }
   .charge-actions :is(button,a) { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }

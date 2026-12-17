@@ -1,3 +1,5 @@
+import { ActionIcon } from '../components/ActionButton';
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { verifierConsommationIdentique } from "./controlesCoherenceService";
@@ -173,7 +175,7 @@ export default function DashboardFeed() {
   const [livraisonModalOpen, setLivraisonModalOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const onglet = searchParams.get('onglet') === 'stock' ? 'stock' : searchParams.get('onglet') === 'references' ? 'references' : 'consommations';
-  const onglets = [{ cle: 'consommations', label: 'Consommations', icone: '▣' }, { cle: 'stock', label: 'Stock et commandes', icone: '🚚' }, { cle: 'references', label: 'Références', icone: '⌁' }] as const;
+  const onglets = [{ cle: 'consommations', label: 'Consommations', icone: 'recolte' }, { cle: 'stock', label: 'Stock et commandes', icone: 'stock' }, { cle: 'references', label: 'Références', icone: 'releve' }] as const;
   const changerOnglet = (valeur: string) => {
     setSearchParams(ancien => { const suivant = new URLSearchParams(ancien); suivant.set('onglet', valeur); return suivant; });
   };
@@ -1202,14 +1204,45 @@ export default function DashboardFeed() {
 
   return (
     <div className="feed-page">
-      <header className="feed-heading">
-        <div><h1>Suivi de l’alimentation</h1><p>Consommations quotidiennes, stock disponible et besoins sur 7 jours.</p></div>
-        <div>
-          {onglet === 'consommations' && <><Link className="feed-daily-action" to="/volailles/saisie-quotidienne">✓ Saisie quotidienne</Link><button type="button" onClick={() => { annulerModificationConsommation(); setConsommationModalOpen(true); }}>＋ Une consommation</button></>}
-          {onglet === 'stock' && <button type="button" className="feed-primary-action" onClick={() => { annulerModificationLivraison(); setLivraisonModalOpen(true); }}>🚚 Ajouter une livraison</button>}
-          {onglet === 'references' && <button type="button" className="feed-primary-action" onClick={ouvrirNouvelleReference}>＋ Ajouter une référence</button>}
-        </div>
-      </header>
+      <PageHeader
+        icon="recolte"
+        title="Suivi de l’alimentation"
+        subtitle="Consommations quotidiennes, stock disponible et besoins sur 7 jours."
+      >
+        {onglet === "consommations" && (
+          <>
+            <Link className="page-secondary" to="/volailles/saisie-quotidienne">
+              <ActionIcon name="edit" /> Saisie quotidienne
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                annulerModificationConsommation()
+                setConsommationModalOpen(true)
+              }}
+            >
+              <ActionIcon name="add" /> Une consommation
+            </button>
+          </>
+        )}
+        {onglet === "stock" && (
+          <button
+            type="button"
+            className="page-primary"
+            onClick={() => {
+              annulerModificationLivraison()
+              setLivraisonModalOpen(true)
+            }}
+          >
+            <ActionIcon name="add" /> Ajouter une livraison
+          </button>
+        )}
+        {onglet === "references" && (
+          <button type="button" className="page-primary" onClick={ouvrirNouvelleReference}>
+            <ActionIcon name="add" /> Ajouter une référence
+          </button>
+        )}
+      </PageHeader>
 
 
 
@@ -1226,13 +1259,13 @@ export default function DashboardFeed() {
           const cible = event.key === 'ArrowRight' ? (index + 1) % onglets.length : event.key === 'ArrowLeft' ? (index + onglets.length - 1) % onglets.length : event.key === 'Home' ? 0 : event.key === 'End' ? onglets.length - 1 : null;
           if (cible === null) return;
           event.preventDefault(); changerOnglet(onglets[cible].cle); document.getElementById(`feed-tab-${onglets[cible].cle}`)?.focus();
-        }}><span aria-hidden="true">{item.icone}</span> {item.label}</button>)}
+        }}><PageIcon name={item.icone} /> {item.label}</button>)}
       </div>
       {onglet === 'consommations' && <div id="feed-panel-consommations" className="feed-tab-panel" role="tabpanel" aria-labelledby="feed-tab-consommations">
         <p className="feed-tab-intro">{sacsEntiers(enSacs(consommationDuJour))} sacs consommés aujourd’hui · Renseignez plusieurs lots depuis la saisie quotidienne ou corrigez une saisie ci-dessous.</p>
         <section className="feed-panel feed-tracking-panel">
           <div className="feed-tracking-heading">
-            <div><span className="feed-tracking-icon">▣</span><div><h2>Suivi des consommations d’aliment</h2><p>Saisie des consommations par lot pour le {formatDate(suiviConsommationDate)}.</p></div></div>
+            <div><span className="feed-tracking-icon"><PageIcon name="releve" /></span><div><h2>Suivi des consommations d’aliment</h2><p>Saisie des consommations par lot pour le {formatDate(suiviConsommationDate)}.</p></div></div>
             <button type="button" onClick={() => { annulerModificationConsommation(); setConsommationDate(suiviConsommationDate); setConsommationModalOpen(true); }}>⊕ Enregistrer</button>
           </div>
           {rappelsConsommation.length > 0 && <details className="feed-missing-reminders">
@@ -1397,7 +1430,7 @@ export default function DashboardFeed() {
 
         <section className="feed-panel feed-tracking-panel">
           <div className="feed-tracking-heading">
-            <div><span className="feed-tracking-icon feed-tracking-icon-truck">🚚</span><div><h2>Suivi des livraisons d’aliment</h2><p>Enregistrement des entrées de stock.</p></div></div>
+            <div><span className="feed-tracking-icon feed-tracking-icon-truck"><PageIcon name="stock" /></span><div><h2>Suivi des livraisons d’aliment</h2><p>Enregistrement des entrées de stock.</p></div></div>
             <button type="button" onClick={() => { annulerModificationLivraison(); setLivraisonModalOpen(true); }}>⊕ Enregistrer</button>
           </div>
           <div className="feed-tracking-kpis">

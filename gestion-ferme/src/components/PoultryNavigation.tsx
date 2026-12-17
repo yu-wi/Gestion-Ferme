@@ -1,3 +1,4 @@
+import { PageIcon } from './PageHeader';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -41,9 +42,9 @@ export default function PoultryNavigation() {
   const base = sica ? '/volailles/sica' : '/volailles/vente-directe';
   return <div className="poultry-navigation">
     <div className="poultry-navigation-row">
-      {defilement.deborde && <button type="button" className="poultry-nav-arrow" aria-label="Défiler le menu Volailles vers la gauche" disabled={!defilement.gauche} onClick={() => defiler(-1)}>‹</button>}
+      {defilement.deborde && <button type="button" className="poultry-nav-arrow" aria-label="Défiler le menu Volailles vers la gauche" disabled={!defilement.gauche} onClick={() => defiler(-1)}><PageIcon name="chevron" /></button>}
       <nav ref={nav} className="poultry-navigation-links" aria-label="Sections volailles">{liens.map(lien => <Link key={lien.to} to={lien.to} aria-current={lien.actif ? 'page' : undefined}>{lien.label}</Link>)}</nav>
-      {defilement.deborde && <button type="button" className="poultry-nav-arrow" aria-label="Défiler le menu Volailles vers la droite" disabled={!defilement.droite} onClick={() => defiler(1)}>›</button>}
+      {defilement.deborde && <button type="button" className="poultry-nav-arrow" aria-label="Défiler le menu Volailles vers la droite" disabled={!defilement.droite} onClick={() => defiler(1)}><PageIcon name="chevron" /></button>}
     </div>
     {analyse && <nav className="poultry-lot-tabs" aria-label="Sources de l’analyse">
       <span>Analyse</span>

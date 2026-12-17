@@ -1,3 +1,5 @@
+import { ActionIcon } from '../components/ActionButton';
+import PageHeader from '../components/PageHeader';
 import { useState, useEffect  } from 'react';
 import { supabase } from "../supabaseClient";
 import { exportToExcel } from "../outils/exportToExcel"
@@ -1011,27 +1013,25 @@ const nombreAlertes =
 return (
  <>
  <div className="poultry-page">
-   <header className="poultry-heading">
-     <div>
-       <h1>Lots SICA Madras <span>♧</span></h1>
-       <p>Suivi des lots coopérative, performances et production.</p>
-     </div>
-     <div className="poultry-heading-actions">
-       <button type="button" onClick={() => exportToExcel(filteredLots)}>
-         ⇩ Exporter
-       </button>
-       <button
-         type="button"
-         className="poultry-primary-button"
-         onClick={() => {
-           reinitialiserFormulaireLot();
-           setNouveauLotModalOpen(true);
-         }}
-       >
-         ＋ Nouveau lot
-       </button>
-     </div>
-   </header>
+   <PageHeader
+     icon="lots"
+     title="Lots SICA Madras"
+     subtitle="Suivi des lots coopérative, performances et production."
+   >
+     <button type="button" onClick={() => exportToExcel(filteredLots)}>
+       <ActionIcon name="download" /> Exporter
+     </button>
+     <button
+       type="button"
+       className="page-primary"
+       onClick={() => {
+         reinitialiserFormulaireLot()
+         setNouveauLotModalOpen(true)
+       }}
+     >
+       <ActionIcon name="add" /> Nouveau lot
+     </button>
+   </PageHeader>
 
 
 

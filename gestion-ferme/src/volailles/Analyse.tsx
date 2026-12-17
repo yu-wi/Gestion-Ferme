@@ -1,3 +1,5 @@
+import { ActionIcon } from '../components/ActionButton';
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import ComparaisonLots from "./ComparaisonLots";
@@ -280,14 +282,15 @@ export default function Analyse() {
 
   return (
     <div className="analysis-page">
-      <header className="analysis-heading">
-        <h1>Analyse {titreSource}</h1>
-        <p>
-          {source === "direct"
-            ? "Analyse des lots clôturés de vente directe, avec lecture par espèce."
-            : "Comparez les performances de production et les résultats économiques des lots SICA clôturés."}
-        </p>
-      </header>
+      <PageHeader
+        icon="analyse"
+        title={<>Analyse {titreSource}</>}
+        subtitle={
+          source === "direct"
+            ? "Comparez les lots clôturés par espèce."
+            : "Comparez la production et les résultats des lots SICA clôturés."
+        }
+      />
 
 
 
@@ -295,8 +298,8 @@ export default function Analyse() {
 
       <section className={`analysis-toolbar analysis-toolbar-${source}`}>
         <div className="analysis-tabs">
-          <button type="button" className={onglet === "production" ? "analysis-tab-active" : ""} onClick={() => prochainOnglet("production")}>▥ Production</button>
-          <button type="button" className={onglet === "economie" ? "analysis-tab-active" : ""} onClick={() => prochainOnglet("economie")}>€ Économie</button>
+          <button type="button" className={onglet === "production" ? "analysis-tab-active" : ""} onClick={() => prochainOnglet("production")}><PageIcon name="analyse" /> Production</button>
+          <button type="button" className={onglet === "economie" ? "analysis-tab-active" : ""} onClick={() => prochainOnglet("economie")}><ActionIcon name="money" /> Économie</button>
         </div>
         <select value={lotFiltreId} onChange={(event) => setLotFiltreId(event.target.value)}>
           <option value="">Tous les lots</option>

@@ -1,3 +1,5 @@
+import { ActionIcon } from '../components/ActionButton';
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
@@ -1133,20 +1135,26 @@ export default function VenteDirecte() {
 
   return (
     <div className="direct-sale-page">
-      <header className="direct-sale-heading">
-        <div>
-          <h1><span>◎</span> {historiqueMode ? "Historique vente directe" : "Vente directe"}</h1>
-          <p>{historiqueMode ? "Lots clôturés, livraisons clients et règlements." : "Lots, commandes clients, livraisons et règlements."}</p>
-        </div>
-        {!historiqueMode && <div>
-          <button type="button" className="direct-sale-secondary" onClick={() => openCustomerForm()}>
-            ＋ Client
-          </button>
-          <button type="button" className="direct-sale-primary" onClick={() => openLotForm()}>
-            ＋ Lot
-          </button>
-        </div>}
-      </header>
+      <PageHeader
+        icon={historiqueMode ? "historique" : "vente"}
+        title={historiqueMode ? "Historique vente directe" : "Vente directe"}
+        subtitle={
+          historiqueMode
+            ? "Lots clôturés, livraisons clients et règlements."
+            : "Lots, commandes clients, livraisons et règlements."
+        }
+      >
+        {!historiqueMode && (
+          <>
+            <button type="button" className="page-secondary" onClick={() => openCustomerForm()}>
+              <ActionIcon name="add" /> Client
+            </button>
+            <button type="button" className="page-primary" onClick={() => openLotForm()}>
+              <ActionIcon name="add" /> Lot
+            </button>
+          </>
+        )}
+      </PageHeader>
 
 
 

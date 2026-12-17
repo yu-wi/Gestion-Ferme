@@ -1,0 +1,381 @@
+/* Le module de la route pilote aussi les repères de navigation. */
+[data-module='accueil'] {
+  --accent: var(--ferme-identite);
+}
+[data-module='volailles'] {
+  --accent: var(--ferme-action);
+}
+[data-module='aquaponie'] {
+  --accent: var(--ferme-stock);
+}
+[data-module='ovins'] {
+  --accent: var(--ferme-ovins);
+}
+[data-module='planning'] {
+  --accent: var(--ferme-planning);
+}
+[data-module='administration'] {
+  --accent: var(--ferme-administration);
+}
+[data-module='outils'] {
+  --accent: var(--ferme-outils);
+}
+[data-module] {
+  --accent-doux: color-mix(in srgb, var(--accent) 9%, white);
+  --accent-lisible: color-mix(in srgb, var(--accent) 77%, black);
+}
+
+.app-shell .app-sidebar :is(.app-nav-link-active, .app-nav-sublink-active, .app-nav-group-active) {
+  color: white;
+  background: color-mix(in srgb, var(--accent) 25%, #21584d);
+  box-shadow: inset 3px 0 color-mix(in srgb, var(--accent) 54%, white);
+}
+.app-nav-toggle svg,
+.poultry-nav-arrow svg {
+  width: 18px;
+  height: 18px;
+  margin: auto;
+}
+.app-nav-toggle svg {
+  transform: rotate(90deg);
+}
+.app-nav-toggle[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+.poultry-nav-arrow:first-child svg {
+  transform: rotate(180deg);
+}
+.nav-dot {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.app-nav-icon svg {
+  width: 21px;
+  height: 21px;
+}
+.app-main .aquaponie-navigation button.poultry-tab-active,
+.app-main .poultry-navigation-links a[aria-current='page'] {
+  background: var(--accent-doux);
+  border-bottom-color: var(--accent);
+  color: var(--accent-lisible);
+}
+.app-main
+  :is(
+    .planning-filter-tabs .planning-filter-active,
+    .analysis-tabs .analysis-tab-active,
+    .inventory-tabs .inventory-tab-active,
+    .feed-content-tabs button[aria-selected='true'],
+    .poultry-lot-tabs a[aria-current='page']
+  ) {
+  background: var(--accent-doux);
+  color: var(--accent-lisible);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+.app-main :is(.analysis-tabs, .feed-content-tabs) button svg {
+  display: inline-block;
+  vertical-align: middle;
+  width: 17px;
+  height: 17px;
+}
+.app-main .aquaponie-page .aquaponie-navigation {
+  margin-bottom: 0;
+}
+.app-main > :has(> .page-header) {
+  padding-top: 0;
+}
+.app-main .lot-analysis-breadcrumb {
+  margin: var(--page-space) 0 0;
+  overflow-wrap: anywhere;
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--page-gap);
+  min-width: 0;
+  padding-block: var(--page-space);
+}
+.app-main :is(.settings-page, .backup-page, .planning-page) > .page-header {
+  margin-bottom: -18px;
+}
+@media (min-width: 1101px) {
+  .app-main .planning-page > .page-header {
+    margin-bottom: -24px;
+  }
+}
+.app-main .sq > .page-header {
+  margin-bottom: -12px;
+}
+.app-main .page-header + *,
+.app-main .page-header + .aqua-resume > .aqua-resume-kpis {
+  margin-top: 0;
+}
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 318px;
+  min-width: 0;
+  gap: var(--page-gap);
+}
+.page-symbol {
+  width: var(--page-icon-box);
+  height: var(--page-icon-box);
+  flex: none;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--accent-doux);
+}
+.app-main .page-symbol svg {
+  width: var(--page-icon);
+  height: var(--page-icon);
+  stroke-width: 1.8;
+}
+.page-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-main .page-header .page-copy h1 {
+  margin: 0;
+  padding: 0;
+  color: var(--ferme-texte);
+  font-size: var(--page-title);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+}
+.app-main .page-header .page-copy > p {
+  margin: 4px 0 0;
+  font-size: var(--page-subtitle);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ferme-secondaire);
+}
+.page-status {
+  color: var(--ferme-validation);
+  font-size: var(--page-small);
+  letter-spacing: normal;
+  vertical-align: middle;
+}
+.page-details,
+.page-actions small {
+  color: var(--ferme-secondaire);
+  font-size: var(--page-small);
+  line-height: 1.4;
+}
+.page-details {
+  margin-top: 6px;
+}
+.page-details .inventory-last {
+  color: inherit;
+  margin: 0;
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.app-main .page-actions > :is(button, a) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--page-control);
+  min-height: var(--page-control);
+  gap: 7px;
+  padding: 0 13px;
+  background: var(--ferme-surface);
+  color: var(--accent-lisible);
+  border: 1px solid var(--ferme-bordure);
+  border-radius: 9px;
+  font-size: var(--page-body);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+  box-shadow: none;
+}
+.page-actions svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.app-main .page-actions > :is(.page-primary, .planning-add-button) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.app-main .page-actions > .page-save {
+  background: var(--ferme-validation);
+  border-color: var(--ferme-validation);
+  color: white;
+}
+.app-main .page-actions > :is(button:enabled, a):hover {
+  filter: brightness(0.96);
+}
+.page-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.page-actions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-main .page-actions :is(select, input) {
+  border: 1px solid var(--ferme-bordure);
+  border-radius: 9px;
+  padding: 6px 10px;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--ferme-texte);
+  background: var(--ferme-surface);
+  height: var(--page-control);
+}
+.page-actions small {
+  max-width: 225px;
+}
+.page-actions .dashboard-date {
+  font-size: var(--page-small);
+}
+.page-actions .dashboard-weather-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+  background: var(--accent-doux);
+}
+.page-actions .dashboard-weather-widget small {
+  line-height: 1.1;
+  font-size: 11px;
+}
+.page-actions .dashboard-weather-widget strong {
+  font-size: 14px;
+}
+
+@media screen {
+  /* Ne pas intervenir dans les formulaires, fenêtres, tableaux et graphiques. */
+  .app-shell
+    .app-main
+    :is(h2, h3):not(
+      :where(
+        form *,
+        fieldset *,
+        dialog *,
+        [role='dialog'] *,
+        [aria-modal='true'] *,
+        [class*='modal'] *,
+        table *,
+        [class*='chart'] *,
+        [class*='graph'] *,
+        .fc *,
+        .closure-print *
+      )
+    ) {
+    font-size: var(--page-section);
+    color: var(--ferme-texte);
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .app-shell
+    .app-main
+    :is(h3, article[class*='card'] h2):not(
+      :where(
+        form *,
+        fieldset *,
+        dialog *,
+        [role='dialog'] *,
+        [aria-modal='true'] *,
+        [class*='modal'] *,
+        table *,
+        [class*='chart'] *,
+        [class*='graph'] *,
+        .fc *,
+        .closure-print *
+      )
+    ) {
+    font-size: var(--page-card);
+  }
+  .app-main
+    :is(
+      .panel-title > span,
+      .aqua-resume-panel h2 .water-icon-bubble,
+      .planning-panel-heading > span,
+      .inventory-panel-heading > div > span:first-child,
+      .settings-panel-heading > div > span:first-child,
+      .feed-tracking-icon,
+      .history-analysis-callout > span,
+      .water-latest-title > span
+    ):has(> svg) {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    flex: none;
+    color: var(--accent);
+    background: var(--accent-doux);
+  }
+  .app-main
+    :is(
+      .panel-title,
+      .aqua-resume-panel h2,
+      .planning-panel-heading,
+      .settings-panel-heading,
+      .inventory-panel-heading,
+      .feed-tracking-icon,
+      .history-analysis-callout,
+      .water-latest-title
+    )
+    span
+    > svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .page-heading,
+  .page-actions {
+    flex-basis: 100%;
+  }
+  .app-main .page-actions > :is(button, a) {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .app-main .page-actions .responsive-action {
+    width: auto;
+  }
+  .page-actions .responsive-action-label {
+    display: inline;
+  }
+  .page-actions .dashboard-date {
+    flex: 1 1 110px;
+    text-align: left;
+  }
+  .page-actions .dashboard-weather-widget {
+    flex: 1 0 190px;
+  }
+  .app-main .sq > .page-header {
+    margin-bottom: -7px;
+  }
+  .page-actions small {
+    flex: 1 1 115px;
+  }
+  .page-details .lot-analysis-selector {
+    margin-top: 0;
+  }
+}
+@media print {
+  .page-actions {
+    display: none;
+  }
+}

@@ -1,8 +1,12 @@
+import PageHeader from '../components/PageHeader';
 const Ovins = () => {
   return (
     <div className="basic-page">
-      <h1 className="text-3xl font-bold mb-4">Suivi des Ovins</h1>
-      <p>Voici le tableau de suivi des lots d'ovins...</p>
+      <PageHeader
+        icon="ovins"
+        title="Suivi des ovins"
+        subtitle="Consultez les lots d’ovins de votre exploitation."
+      />
     </div>
   );
 };

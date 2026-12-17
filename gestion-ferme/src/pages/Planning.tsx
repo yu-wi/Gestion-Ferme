@@ -1,3 +1,4 @@
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ActionButton } from "../components/ActionButton";
@@ -511,16 +512,18 @@ export default function Planning() {
 
   return (
     <div className="planning-page">
-      <header className="planning-heading">
-        <div className="planning-heading-main">
-          <span className="planning-heading-icon">▦</span>
-          <div>
-            <h1>Planning de l'exploitation</h1>
-            <p>Visualisez et gérez tous les événements à venir.</p>
-          </div>
-        </div>
-        <ActionButton icon="add" label="Ajouter un événement" className="planning-add-button" onClick={() => setModalOpen(true)} />
-      </header>
+      <PageHeader
+        icon="calendrier"
+        title="Planning de l'exploitation"
+        subtitle="Visualisez et gérez tous les événements à venir."
+      >
+        <ActionButton
+          icon="add"
+          label="Ajouter un événement"
+          className="planning-add-button"
+          onClick={() => setModalOpen(true)}
+        />
+      </PageHeader>
 
       <section className="planning-kpis">
         <PlanningKpi icon="▣" label="Réceptions" value={stats.receptions} detail="Ce mois-ci" tone="green" />
@@ -614,7 +617,7 @@ export default function Planning() {
 
         <aside className="planning-upcoming-card">
           <div className="planning-panel-heading">
-            <span>▦</span>
+            <span><PageIcon name="calendrier" /></span>
             <div>
               <h2>Prochains événements</h2>
               <p>{formatNombre(upcomingEvents.length)} événement(s) à venir</p>
@@ -642,7 +645,7 @@ export default function Planning() {
 
       <section className="planning-reminders-card">
         <div className="planning-panel-heading">
-          <span>⌁</span>
+          <span><PageIcon name="releve" /></span>
           <div>
             <h2>Rappels à venir</h2>
             <p>Les échéances importantes des 31 prochains jours.</p>

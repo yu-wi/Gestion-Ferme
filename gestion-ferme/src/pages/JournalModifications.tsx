@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { supabase } from '../supabaseClient';
@@ -73,9 +74,13 @@ export default function JournalModifications({ autorise }: { autorise: boolean }
     setPage(0); setAppliques({ ...filtres });
   };
   const datesInvalides = !!filtres.debut && !!filtres.fin && filtres.debut > filtres.fin;
-  if (!autorise) return <section className="history-panel"><h1>Journal des modifications</h1><p>Cette page est réservée aux administrateurs disposant d’un profil actif.</p></section>;
+  if (!autorise) return <section className="history-panel"><PageHeader icon="historique" title="Journal des modifications" subtitle="Cette page est réservée aux administrateurs disposant d’un profil actif." /></section>;
   return <div className="settings-page audit-page">
-    <header className="settings-heading"><div><div><h1>Journal des modifications</h1><p>Qui a changé une donnée, quand, et quelles valeurs ont été modifiées.</p></div></div></header>
+    <PageHeader
+      icon="historique"
+      title="Journal des modifications"
+      subtitle="Qui a changé une donnée, quand, et quelles valeurs ont été modifiées."
+    />
     <p>Le journal commence à son activation. Les opérations antérieures ne peuvent pas être reconstituées. Dates et heures de Martinique.</p>
     <form className="audit-filters" onSubmit={appliquer}>
       <label>Données<select value={filtres.table} onChange={e => setFiltres({ ...filtres, table: e.target.value })}><option value="">Toutes les données suivies</option>{Object.entries(tablesJournal).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>

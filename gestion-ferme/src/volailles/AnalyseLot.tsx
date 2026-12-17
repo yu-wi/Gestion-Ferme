@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { chargerTarifsFiges, figerTarifsLot } from "./tarifsFigesService";
@@ -215,19 +216,50 @@ export default function AnalyseLot() {
   return (
     <div className="lot-analysis-page">
       <div className="lot-analysis-breadcrumb"><Link to="/volailles/sica/historique">Historique SICA</Link><span>›</span><span>{lot.nom}</span><span>›</span><strong>Analyse complète</strong></div>
-      <header className="lot-analysis-heading">
-        <div>
-          <h1>Analyse complète – Lot {lot.nom} <span>Terminé</span></h1>
-          <p>Arrivé le {formatDate(lot.date_arrivee)} · Bâtiment {lot.batiment} · Période de {lot.age || 0} jours</p>
+      <PageHeader
+        icon="analyse"
+        title={
+          <>
+            Analyse complète – Lot {lot.nom} <span className="page-status">Terminé</span>
+          </>
+        }
+        subtitle={
+          <>
+            Arrivé le {formatDate(lot.date_arrivee)} · Bâtiment {lot.batiment} · Période de {lot.age || 0}{" "}
+            jours
+          </>
+        }
+        details={
           <label className="lot-analysis-selector">
             Lot analysé
-            <select disabled={saving || !!formulaire} value={lot.id} onChange={(event) => navigate(`/volailles/sica/historique/${event.target.value}/analyse`)}>
-              {lotsDisponibles.map((item) => <option key={item.id} value={item.id}>Lot {item.nom} · {item.batiment}</option>)}
+            <select
+              disabled={saving || !!formulaire}
+              value={lot.id}
+              onChange={(event) => navigate(`/volailles/sica/historique/${event.target.value}/analyse`)}
+            >
+              {lotsDisponibles.map((item) => (
+                <option key={item.id} value={item.id}>
+                  Lot {item.nom} · {item.batiment}
+                </option>
+              ))}
             </select>
           </label>
-        </div>
-        <div><ActionButton icon="print" label="Fiche PDF / imprimer" disabled={saving} onClick={() => window.print()} /><ActionButton icon="download" label={exporting ? "Création…" : "Fiche Excel"} disabled={saving || exporting} onClick={exporterExcel} /><ActionLink icon="back" label="Retour à l’historique SICA" to="/volailles/sica/historique" /></div>
-      </header>
+        }
+      >
+        <ActionButton
+          icon="print"
+          label="Fiche PDF / imprimer"
+          disabled={saving}
+          onClick={() => window.print()}
+        />
+        <ActionButton
+          icon="download"
+          label={exporting ? "Création…" : "Fiche Excel"}
+          disabled={saving || exporting}
+          onClick={exporterExcel}
+        />
+        <ActionLink icon="back" label="Retour à l’historique SICA" to="/volailles/sica/historique" />
+      </PageHeader>
 
       <section className="history-kpis">
         <HistoryMetric tone="orange" icon="€" label={donnees.aValider.length ? "Résultat net estimé" : "Résultat net"} value={formatMontant(donnees.resultat)} note={`Taux de marge : ${formatNombre(donnees.tauxMarge, 1)} %`} />

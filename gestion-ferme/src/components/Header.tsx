@@ -1,11 +1,9 @@
+import { PageIcon } from './PageHeader';
 import {ongletsAquaponie,ongletAquaponie} from '../aquaponie/navigationAquaponie';
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import type { FC, ReactNode } from "react";
 import chickenLogo from "../assets/chicken.svg";
-import fishLogo from "../assets/fish.svg";
-import plantsLogo from "../assets/plants.svg";
-import sheepLogo from "../assets/sheep.svg";
 import { supabase } from "../supabaseClient";
 import useBodyScrollLock from "./useBodyScrollLock";
 import { ActionIcon } from "./ActionButton";
@@ -24,8 +22,8 @@ type NavigationItem = {
 };
 
 const production: NavigationItem[] = [
-  { to: "/cultures", label: "Cultures", icon: <img src={plantsLogo} alt="" /> },
-  { to: "/ovins", label: "Ovins", icon: <img src={sheepLogo} alt="" /> },
+  { to: "/cultures", label: "Cultures", icon: <PageIcon name="plante" /> },
+  { to: "/ovins", label: "Ovins", icon: <PageIcon name="ovins" /> },
 ];
 
 const estDansProductionVolailles = (pathname: string) =>
@@ -150,7 +148,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
               `app-nav-link${isActive ? " app-nav-link-active" : ""}`
             }
           >
-            <span className="app-nav-icon">⌂</span>
+            <span className="app-nav-icon"><PageIcon name="accueil" /></span>
             <span>Accueil</span>
           </NavLink>
 
@@ -161,7 +159,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
               `app-nav-link${isActive ? " app-nav-link-active" : ""}`
             }
           >
-            <span className="app-nav-icon">□</span>
+            <span className="app-nav-icon"><PageIcon name="calendrier" /></span>
             <span>Planning</span>
           </NavLink>
 
@@ -172,7 +170,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
               `app-nav-link${isActive ? " app-nav-link-active" : ""}`
             }
           >
-            <span className="app-nav-icon">⇩</span>
+            <span className="app-nav-icon"><PageIcon name="sauvegarde" /></span>
             <span>Sauvegardes</span>
           </NavLink>
 
@@ -183,11 +181,11 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
               `app-nav-link${isActive ? " app-nav-link-active" : ""}`
             }
           >
-            <span className="app-nav-icon">⚙</span>
+            <span className="app-nav-icon"><PageIcon name="reglages" /></span>
             <span>Paramètres</span>
           </NavLink>
 
-          {userRole === "admin" && <NavLink to="/journal" onClick={fermerMenu} className={({isActive}) => `app-nav-link${isActive ? " app-nav-link-active" : ""}`}><span className="app-nav-icon">◷</span><span>Journal des modifications</span></NavLink>}
+          {userRole === "admin" && <NavLink to="/journal" onClick={fermerMenu} className={({isActive}) => `app-nav-link${isActive ? " app-nav-link-active" : ""}`}><span className="app-nav-icon"><PageIcon name="historique" /></span><span>Journal des modifications</span></NavLink>}
           <div className="app-nav-section">Production</div>
           <div className="app-nav-group">
             <div
@@ -204,7 +202,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                 className="app-nav-parent-link"
               >
                 <span className="app-nav-icon">
-                  <img src={chickenLogo} alt="" />
+                  <PageIcon name="volaille" />
                 </span>
                 <span>Volailles</span>
               </NavLink>
@@ -219,7 +217,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                 }
                 aria-expanded={volaillesOpen}
               >
-                {volaillesOpen ? "⌃" : "⌄"}
+                <PageIcon name="chevron" />
               </button>
             </div>
 
@@ -233,10 +231,10 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                     `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
                   }
                 >
-                  <span>•</span>
+                  <span aria-hidden="true" className="nav-dot" />
                   Résumé
                 </NavLink>
-                <NavLink to="/volailles/saisie-quotidienne" onClick={fermerMenu} className={({ isActive }) => `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`}><span>•</span>Saisie quotidienne</NavLink>
+                <NavLink to="/volailles/saisie-quotidienne" onClick={fermerMenu} className={({ isActive }) => `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`}><span aria-hidden="true" className="nav-dot" />Saisie quotidienne</NavLink>
                 <NavLink
                   to="/volailles/alimentation"
                   onClick={fermerMenu}
@@ -244,7 +242,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                     `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
                   }
                 >
-                  <span>•</span>
+                  <span aria-hidden="true" className="nav-dot" />
                   Alimentation
                 </NavLink>
                 <NavLink
@@ -254,7 +252,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                     `app-nav-sublink${isActive || location.pathname.startsWith("/volailles/historique") ? " app-nav-sublink-active" : ""}`
                   }
                 >
-                  <span>•</span>
+                  <span aria-hidden="true" className="nav-dot" />
                   Lots SICA Madras
                 </NavLink>
 
@@ -265,7 +263,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                     `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
                   }
                 >
-                  <span>•</span>
+                  <span aria-hidden="true" className="nav-dot" />
                   Vente directe
                 </NavLink>
 
@@ -276,7 +274,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                     `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
                   }
                 >
-                  <span>•</span>
+                  <span aria-hidden="true" className="nav-dot" />
                   Analyse
                 </NavLink>
 
@@ -287,7 +285,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                     `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
                   }
                 >
-                  <span>•</span>
+                  <span aria-hidden="true" className="nav-dot" />
                   Inventaire
                 </NavLink>
 
@@ -298,7 +296,7 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                     `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
                   }
                 >
-                  <span>•</span>
+                  <span aria-hidden="true" className="nav-dot" />
                   Archives
                 </NavLink>
               </div>
@@ -306,10 +304,10 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
           </div>
           <div className="app-nav-group">
             <div className={`app-nav-group-row${dansAquaponie?' app-nav-group-active':''}`}>
-              <NavLink to="/aquaponie" onClick={fermerMenu} className="app-nav-parent-link"><span className="app-nav-icon"><img src={fishLogo} alt=""/></span><span>Aquaponie</span></NavLink>
-              <button type="button" className="app-nav-toggle" onClick={()=>setAquaponieOpen(o=>!o)} aria-label={aquaponieOpen?'Replier le menu Aquaponie':'Déplier le menu Aquaponie'} aria-expanded={aquaponieOpen} aria-controls="aquaponie-sidebar-submenu">{aquaponieOpen?'⌃':'⌄'}</button>
+              <NavLink to="/aquaponie" onClick={fermerMenu} className="app-nav-parent-link"><span className="app-nav-icon"><PageIcon name="poisson" /></span><span>Aquaponie</span></NavLink>
+              <button type="button" className="app-nav-toggle" onClick={()=>setAquaponieOpen(o=>!o)} aria-label={aquaponieOpen?'Replier le menu Aquaponie':'Déplier le menu Aquaponie'} aria-expanded={aquaponieOpen} aria-controls="aquaponie-sidebar-submenu"><PageIcon name="chevron" /></button>
             </div>
-            {aquaponieOpen&&<div className="app-nav-submenu" id="aquaponie-sidebar-submenu">{ongletsAquaponie.map(o=>{const actif=dansAquaponie&&ongletAquaponie(location.search)===o.id;return <NavLink key={o.id} to={o.id==='resume'?'/aquaponie':`/aquaponie?onglet=${o.id}`} onClick={fermerMenu} aria-current={actif?'page':false} className={`app-nav-sublink${actif?' app-nav-sublink-active':''}`}><span>•</span>{o.label}</NavLink>;})}</div>}
+            {aquaponieOpen&&<div className="app-nav-submenu" id="aquaponie-sidebar-submenu">{ongletsAquaponie.map(o=>{const actif=dansAquaponie&&ongletAquaponie(location.search)===o.id;return <NavLink key={o.id} to={o.id==='resume'?'/aquaponie':`/aquaponie?onglet=${o.id}`} onClick={fermerMenu} aria-current={actif?'page':false} className={`app-nav-sublink${actif?' app-nav-sublink-active':''}`}><span aria-hidden="true" className="nav-dot" />{o.label}</NavLink>;})}</div>}
           </div>
           {liens(production)}
         </nav>

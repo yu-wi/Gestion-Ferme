@@ -1,3 +1,5 @@
+import { ActionIcon } from '../components/ActionButton';
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { supabase } from "../supabaseClient";
@@ -621,28 +623,30 @@ export default function Inventaire() {
 
   return (
     <div className="inventory-page">
-      <header className="inventory-heading">
-        <div>
-          <span className="inventory-heading-icon">□</span>
-          <div>
-            <h1>Inventaire annuel</h1>
-            <p>Inventaire automatique des stocks d’aliment et des sujets restants en fin de mois.</p>
-            {dernierInventaire && (
-              <span className="inventory-last">
-                Dernier inventaire : {formatDateCourte(new Date(`${dernierInventaire.snapshot_date}T00:00:00`))}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="inventory-actions">
-          <button type="button" onClick={enregistrerMaintenant} disabled={saving || !databaseReady}>
-            {saving ? "Enregistrement..." : "Enregistrer maintenant"}
-          </button>
-          <button type="button" className="inventory-export" onClick={exporterCsv}>
-            Exporter
-          </button>
-        </div>
-      </header>
+      <PageHeader
+        icon="stock"
+        title="Inventaire annuel"
+        subtitle="Inventaire automatique des stocks d’aliment et des sujets restants en fin de mois."
+        details={
+          dernierInventaire && (
+            <span className="inventory-last">
+              Dernier inventaire : {formatDateCourte(new Date(`${dernierInventaire.snapshot_date}T00:00:00`))}
+            </span>
+          )
+        }
+      >
+        <button
+          type="button"
+          className="page-save"
+          onClick={enregistrerMaintenant}
+          disabled={saving || !databaseReady}
+        >
+          <ActionIcon name="save" /> {saving ? "Enregistrement..." : "Enregistrer maintenant"}
+        </button>
+        <button type="button" className="page-secondary" onClick={exporterCsv}>
+          <ActionIcon name="download" /> Exporter
+        </button>
+      </PageHeader>
 
 
 
@@ -682,14 +686,14 @@ export default function Inventaire() {
           <InventoryDeltaSection summary={deltaSummary} />
           <InventoryTable
             title="Stock d’aliments"
-            icon="▣"
+            icon="stock"
             rows={feedRows}
             months={months}
             emptyLabel="Aucun stock d’aliment enregistré pour cette année."
           />
           <InventoryTable
             title="Sujets restants par lot"
-            icon="♧"
+            icon="volaille"
             rows={poultryRows}
             months={months}
             totalRow={totalPoultryRow}
@@ -725,7 +729,7 @@ function InventoryDeltaSection({ summary }: { summary: InventoryDeltaSummary | n
       <section className="inventory-panel inventory-delta-panel">
         <div className="inventory-panel-heading">
           <div>
-            <span>↕</span>
+            <span><PageIcon name="analyse" /></span>
             <h2>Lecture des écarts</h2>
           </div>
         </div>
@@ -738,7 +742,7 @@ function InventoryDeltaSection({ summary }: { summary: InventoryDeltaSummary | n
     <section className="inventory-panel inventory-delta-panel">
       <div className="inventory-panel-heading">
         <div>
-          <span>↕</span>
+          <span><PageIcon name="analyse" /></span>
           <h2>Lecture des écarts</h2>
         </div>
         <p>
@@ -789,7 +793,7 @@ function InventoryTable({
   emptyLabel,
 }: {
   title: string;
-  icon: string;
+  icon: 'stock' | 'volaille';
   rows: InventoryRow[];
   months: Array<{ key: string; label: string }>;
   totalRow?: InventoryRow;
@@ -801,7 +805,7 @@ function InventoryTable({
     <section className="inventory-panel">
       <div className="inventory-panel-heading">
         <div>
-          <span>{icon}</span>
+          <span><PageIcon name={icon} /></span>
           <h2>{title}</h2>
         </div>
         <div className="inventory-legend">
@@ -923,7 +927,7 @@ function InventoryValueSection({
     <section className="inventory-panel inventory-value-panel">
       <div className="inventory-panel-heading">
         <div>
-          <span>€</span>
+          <span><PageIcon name="analyse" /></span>
           <h2>Estimation de la valeur du stock</h2>
         </div>
         <p>Aliments au prix d’achat des sacs. Volailles estimées selon l’âge, le poids de référence et le prix moyen au kg.</p>
@@ -1062,7 +1066,7 @@ function InventoryGraph({
     <section className="inventory-panel">
       <div className="inventory-panel-heading">
         <div>
-          <span>▥</span>
+          <span><PageIcon name="analyse" /></span>
           <h2>Évolution annuelle</h2>
         </div>
       </div>

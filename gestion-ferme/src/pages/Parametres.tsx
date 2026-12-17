@@ -1,3 +1,4 @@
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import ParametresAquaponie from '../aquaponie/ParametresAquaponie';
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
@@ -290,15 +291,11 @@ export default function Parametres() {
 
   return (
     <div className="settings-page">
-      <header className="settings-heading">
-        <div>
-          <span className="settings-heading-icon">⚙</span>
-          <div>
-            <h1>Paramètres</h1>
-            <p>Centralisez les réglages utilisés par l'interface.</p>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        icon="reglages"
+        title="Paramètres"
+        subtitle="Centralisez les réglages utilisés par l'interface."
+      />
 
       <section className="settings-kpis">
         <article>
@@ -321,7 +318,7 @@ export default function Parametres() {
       <section className="settings-panel">
         <div className="settings-panel-heading">
           <div>
-            <span>✚</span>
+            <span><PageIcon name="volaille" /></span>
             <div>
               <h2>Volailles</h2>
               <p>Réglages utilisés pour les alertes, le planning et les vigilances de production.</p>
@@ -400,7 +397,7 @@ export default function Parametres() {
       <section className="settings-panel">
         <div className="settings-panel-heading">
           <div>
-            <span>▣</span>
+            <span><PageIcon name="recolte" /></span>
             <div>
               <h2>Références alimentaires</h2>
               <p>Ces valeurs servent aux suggestions de consommation, aux prévisions et à l'inventaire.</p>

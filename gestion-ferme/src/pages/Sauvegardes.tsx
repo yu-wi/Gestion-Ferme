@@ -1,3 +1,5 @@
+import { ActionIcon } from '../components/ActionButton';
+import PageHeader from '../components/PageHeader';
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import { supabase } from "../supabaseClient";
@@ -186,23 +188,21 @@ export default function Sauvegardes() {
 
   return (
     <div className="backup-page">
-      <header className="backup-heading">
-        <div>
-          <span className="backup-heading-icon">⇩</span>
-          <div>
-            <h1>Sauvegardes et exports</h1>
-            <p>Exportez les données importantes avant de faire évoluer l’interface.</p>
-            <span>Dernière vérification locale : {todayLabel}</span>
-          </div>
-        </div>
+      <PageHeader
+        icon="sauvegarde"
+        title="Sauvegardes et exports"
+        subtitle="Exportez les données importantes avant de faire évoluer l’interface."
+        details={<span>Dernière vérification locale : {todayLabel}</span>}
+      >
         <button
           type="button"
           onClick={() => exporterTables(allTables, "complete", "json")}
           disabled={loadingKey !== null}
         >
+          <ActionIcon name="download" />{" "}
           {loadingKey === "json-complete" ? "Préparation..." : "Sauvegarde complète"}
         </button>
-      </header>
+      </PageHeader>
 
       <section className="backup-notice">
         <strong>Conseil simple</strong>

@@ -9,6 +9,19 @@ import ModalCloseButton from "../components/ModalCloseButton";
 import { formatMontant, formatNombre } from "../outils/formatNombre";
 import { supabase } from "../supabaseClient";
 
+import { chargerPages } from "./chargerPages";
+import type { PostgrestError } from "@supabase/supabase-js";
+
+async function chargerHistorique<T>(query: {
+  range: (start: number, end: number) => PromiseLike<{data: T[] | null; error: unknown}>
+}) {
+  try {
+    return {data: await chargerPages((start,end) => query.range(start,end)), error: null};
+  } catch (error) {
+    return {data: null, error: error as PostgrestError};
+  }
+}
+
 type DirectLot = {
   id: string;
   name: string;
@@ -75,6 +88,7 @@ type FeedReference = {
 };
 
 type FeedConsumption = {
+  date: string;
   direct_sale_lot_id: string | null;
   source_type: string | null;
   feed_type: string;
@@ -158,6 +172,7 @@ export default function VenteDirecte() {
   const [deliveries, setDeliveries] = useState<DirectDelivery[]>([]);
   const [mortalities, setMortalities] = useState<DirectMortality[]>([]);
   const [feedReferences, setFeedReferences] = useState<FeedReference[]>([]);
+  const [feedUnavailable, setFeedUnavailable] = useState(false);
   const [feedConsumptions, setFeedConsumptions] = useState<FeedConsumption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -167,9 +182,10 @@ export default function VenteDirecte() {
   const [orderModal, setOrderModal] = useState(false);
   const [deliveryModal, setDeliveryModal] = useState(false);
   const [mortalityModal, setMortalityModal] = useState(false);
-  const [lotDetailModal, setLotDetailModal] = useState(false);
+  const archiveId = historiqueMode ? new URLSearchParams(location.search).get("fiche") : null;
+  const [lotDetailModal, setLotDetailModal] = useState(Boolean(archiveId));
   const [listModal, setListModal] = useState<"orders" | "deliveries" | null>(null);
-  const [selectedLotId, setSelectedLotId] = useState("");
+  const [selectedLotId, setSelectedLotId] = useState(archiveId || "");
   const [editingLotId, setEditingLotId] = useState("");
   const [editingCustomerId, setEditingCustomerId] = useState("");
   const [editingOrderBatch, setEditingOrderBatch] = useState("");
@@ -214,31 +230,31 @@ export default function VenteDirecte() {
     setLoading(true);
     const [lotsResult, customersResult, ordersResult, deliveriesResult, mortalitiesResult, feedRefsResult, feedConsumptionsResult] =
       await Promise.all([
-        supabase
+        chargerHistorique(supabase
           .from("direct_sale_lots")
           .select("*")
-          .order("arrival_date", { ascending: false }),
-        supabase
+          .order("arrival_date", { ascending: false }).order("id")),
+        chargerHistorique(supabase
           .from("direct_sale_customers")
           .select("*")
-          .order("name"),
-        supabase
+          .order("name").order("id")),
+        chargerHistorique(supabase
           .from("direct_sale_orders")
           .select("*")
-          .order("delivery_date", { ascending: true }),
-        supabase
+          .order("delivery_date", { ascending: true }).order("id")),
+        chargerHistorique(supabase
           .from("direct_sale_deliveries")
           .select("*")
-          .order("delivery_date", { ascending: false }),
-        supabase
+          .order("delivery_date", { ascending: false }).order("id")),
+        chargerHistorique(supabase
           .from("direct_sale_mortalities")
           .select("*")
-          .order("date", { ascending: false }),
+          .order("date", { ascending: false }).order("id")),
         supabase.from("feed_reference").select("feed_type, feed_price_ht"),
-        supabase
+        chargerHistorique(supabase
           .from("consommations_aliment")
-          .select("direct_sale_lot_id, source_type, feed_type, quantite_kg")
-          .eq("source_type", "vente_directe"),
+          .select("date, direct_sale_lot_id, source_type, feed_type, quantite_kg")
+          .eq("source_type", "vente_directe").order("id")),
       ]);
     const error =
       lotsResult.error ||
@@ -289,12 +305,14 @@ export default function VenteDirecte() {
           quantity: Number(mortality.quantity) || 0,
         })) as DirectMortality[]
       );
+      setFeedUnavailable(Boolean(feedRefsResult.error || feedConsumptionsResult.error));
       if (!feedRefsResult.error) {
         setFeedReferences((feedRefsResult.data || []) as FeedReference[]);
       }
       if (!feedConsumptionsResult.error) {
         setFeedConsumptions(
           (feedConsumptionsResult.data || []).map((item) => ({
+            date: item.date,
             direct_sale_lot_id: item.direct_sale_lot_id ? String(item.direct_sale_lot_id) : null,
             source_type: item.source_type ? String(item.source_type) : null,
             feed_type: String(item.feed_type || ""),
@@ -1568,9 +1586,11 @@ export default function VenteDirecte() {
         const prixAliment = new Map<string, number>();
         feedReferences.forEach((reference) => {
           const key = normaliserAliment(reference.feed_type);
-          if (!key || prixAliment.has(key)) return;
+          if (!key || reference.feed_price_ht == null || prixAliment.has(key)) return;
           prixAliment.set(key, Number(reference.feed_price_ht) || 0);
         });
+        const costAvailable = !feedUnavailable && feedConsumptions.every(c =>
+          c.direct_sale_lot_id !== lot.id || prixAliment.has(normaliserAliment(c.feed_type)));
         const feedCost = feedConsumptions
           .filter((consommation) => consommation.direct_sale_lot_id === lot.id)
           .reduce((total, consommation) => {
@@ -1585,7 +1605,7 @@ export default function VenteDirecte() {
               <span>Restants<strong>{formatNombre(lot.remaining_quantity)}</strong></span>
               <span>Mortalités<strong>{formatNombre(lot.mortality_count)}</strong></span>
               <span>Livrés<strong>{formatNombre(delivered)}</strong></span>
-              <span>Charge aliment<strong>{formatMontant(feedCost)}</strong></span>
+              <span>Charge aliment<strong>{costAvailable ? formatMontant(feedCost) : "Indisponible"}</strong></span>
             </div>
             <div className="direct-sale-detail-grid">
               <section>
@@ -1601,6 +1621,13 @@ export default function VenteDirecte() {
                 <p><b>Chiffre d’affaires :</b> {formatMontant(revenue)}</p>
               </section>
               <section className="direct-sale-detail-wide">
+                <h3>Livraisons</h3>
+                {lotDeliveries.length === 0 && <p>Aucune livraison enregistrée.</p>}
+                {lotDeliveries.map(d => <p key={d.id}>{formatDate(d.delivery_date)} · {d.quantity_delivered} sujets · {formatMontant(d.amount_invoiced)} facturés · {formatMontant(d.amount_paid)} réglés</p>)}
+                <h3>Consommations</h3>
+                {feedConsumptions.filter(c => c.direct_sale_lot_id === lot.id).map((c,i) =>
+                  <p key={i}>{formatDate(c.date)} · {c.feed_type} · {formatNombre(c.quantite_kg,2)} kg</p>)}
+                <p>Marge après aliment aux tarifs disponibles · {costAvailable ? formatMontant(revenue-feedCost) : "Indisponible"}</p>
                 <h3>Historique des mortalités</h3>
                 {!hasMortalityHistory ? (
                   <p>Aucune mortalité enregistrée.</p>

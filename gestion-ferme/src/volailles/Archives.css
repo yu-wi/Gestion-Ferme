@@ -1,0 +1,8 @@
+.poultry-archives .inventory-heading { flex-wrap: wrap; gap: 1rem; }
+.poultry-archives select { padding: .5rem .85rem; border: 1px solid #cadbd4; border-radius: .6rem; background: white; }
+.poultry-archives section { margin-top: 1rem; padding: 1.2rem; }
+.poultry-archives h2 { font-size: 1.12rem; font-weight: 700; margin-bottom: .6rem; }
+.archive-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .9rem 0; border-top: 1px solid #e4ebe8; overflow-wrap: anywhere; }
+.archive-row small { display: block; color: #536871; margin-top: .2rem; }
+a.archive-row b { color: #137452; }
+a.archive-row:hover b { text-decoration: underline; }

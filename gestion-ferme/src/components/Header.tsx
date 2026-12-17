@@ -36,7 +36,8 @@ const estDansProductionVolailles = (pathname: string) =>
   pathname.startsWith("/volailles/saisie-quotidienne") ||
   pathname.startsWith("/volailles/historique") ||
   pathname.startsWith("/volailles/analyse") ||
-  pathname.startsWith("/volailles/inventaire");
+  pathname.startsWith("/volailles/inventaire") ||
+  pathname.startsWith("/volailles/archives");
 
 const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
   const location = useLocation();
@@ -288,6 +289,17 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
                 >
                   <span>•</span>
                   Inventaire
+                </NavLink>
+
+                <NavLink
+                  to="/volailles/archives"
+                  onClick={fermerMenu}
+                  className={({ isActive }) =>
+                    `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
+                  }
+                >
+                  <span>•</span>
+                  Archives
                 </NavLink>
               </div>
             )}

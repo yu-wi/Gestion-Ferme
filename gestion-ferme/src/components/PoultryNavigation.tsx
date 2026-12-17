@@ -19,6 +19,7 @@ export default function PoultryNavigation() {
     { to: '/volailles/vente-directe', label: 'Vente directe', actif: directe },
     { to: '/volailles/analyse/sica', label: 'Analyse', actif: analyse },
     { to: '/volailles/inventaire', label: 'Inventaire', actif: pathname === '/volailles/inventaire' },
+    { to: '/volailles/archives', label: 'Archives', actif: pathname === '/volailles/archives' },
   ];
   useEffect(() => {
     const element = nav.current;

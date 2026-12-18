@@ -1,3 +1,6 @@
+import { ChoixEspeceSica, FiltreEspeceSica } from './ChoixEspeceSica';
+import { erreurEspece, especeSica, filtreSica, libelleSica, type EspeceSica, type LotAvecEspece } from './especeSica';
+import './HistoriqueEspece.css';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -21,7 +24,7 @@ import {
   type MortaliteVolaille,
 } from "./volaillesData";
 
-type LotHistorique = {
+type LotHistorique = LotAvecEspece & {
   id: string;
   nom: string;
   quantite: number;
@@ -61,6 +64,9 @@ export default function Historique() {
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [propositionsParLot, setPropositionsParLot] = useState<Map<string, string[]>>(new Map());
+  const [filtreEspece, setFiltreEspece] = useState("");
+  const [lotEspece, setLotEspece] = useState<LotHistorique | null>(null);
+  const [espece, setEspece] = useState<EspeceSica | "">("");
   const [recherche, setRecherche] = useState("");
   const [batimentFiltre, setBatimentFiltre] = useState("");
   const [resultatFiltre, setResultatFiltre] = useState("");
@@ -164,6 +170,7 @@ export default function Historique() {
         (resultatFiltre === "positif" && lot.resultat >= 0) ||
         (resultatFiltre === "negatif" && lot.resultat < 0);
       return (
+        filtreSica(lot, filtreEspece) &&
         correspondRecherche &&
         correspondBatiment &&
         correspondDebut &&
@@ -259,10 +266,35 @@ export default function Historique() {
   const resetFiltres = () => {
     setEtatFiltre('tous');
     setRecherche("");
+    setFiltreEspece("");
     setBatimentFiltre("");
     setResultatFiltre("");
     setDateDebut("");
     setDateFin("");
+  };
+
+  const boutonEspece = (lot: LotHistorique) => (
+    <button className="sica-species-edit" type="button" disabled={saving}
+      aria-label={`Modifier l’espèce du lot ${lot.nom} · ${libelleSica(lot)}`}
+      onClick={() => { setLotEspece(lot); setEspece(especeSica(lot) ?? ""); }}>
+      {libelleSica(lot)} <ActionIcon name="edit" />
+    </button>
+  );
+
+  const enregistrerEspece = async () => {
+    if (!lotEspece || !espece || saving) return;
+    setSaving(true);
+    const { error } = await supabase.from("lots_volailles")
+      .update({ species: espece }).eq("id", lotEspece.id).eq("is_active", false)
+      .select("id").single();
+    setSaving(false);
+    if (error) {
+      toast.error(erreurEspece(error, "L’espèce du lot n’a pas pu être enregistrée."));
+      return;
+    }
+    setHistorique(lots => lots.map(lot => lot.id === lotEspece.id ? { ...lot, species: espece } : lot));
+    setLotEspece(null);
+    toast.success("Espèce enregistrée.");
   };
 
   const handleSaveResultatNet = async () => {
@@ -361,6 +393,21 @@ export default function Historique() {
 
 
 
+      {lotEspece && (
+        <div className="poultry-modal-backdrop">
+          <section className="poultry-modal poultry-modal-small" role="dialog" aria-modal="true" aria-labelledby="titre-espece">
+            <ModalCloseButton onClick={() => setLotEspece(null)} disabled={saving} />
+            <h2 id="titre-espece">Espèce du lot {lotEspece.nom}</h2>
+            <div className="poultry-form-stack">
+              <ChoixEspeceSica valeur={espece} changer={setEspece} />
+            </div>
+            <div className="poultry-modal-actions">
+              <button type="button" className="poultry-modal-secondary" onClick={() => setLotEspece(null)} disabled={saving}>Annuler</button>
+              <button type="button" className="poultry-modal-primary" onClick={enregistrerEspece} disabled={saving || !espece || espece === especeSica(lotEspece)}>Enregistrer</button>
+            </div>
+          </section>
+        </div>
+      )}
       <section className="history-filters">
         <input type="search" value={recherche} onChange={(event) => setRecherche(event.target.value)} aria-label="Rechercher par numéro de lot ou bâtiment" placeholder="N° de lot ou bâtiment…" />
         <select value={batimentFiltre} onChange={(event) => setBatimentFiltre(event.target.value)}>
@@ -381,6 +428,7 @@ export default function Historique() {
       </section>
 
       <div className="history-state-filters" role="group" aria-label="État des lots archivés">
+        <FiltreEspeceSica valeur={filtreEspece} changer={setFiltreEspece} />
         <button type="button" aria-pressed={etatFiltre === 'tous'} onClick={() => setEtatFiltre('tous')}>Tous ({lotsFiltres.length})</button>
         <button type="button" aria-pressed={etatFiltre === 'a_completer'} onClick={() => setEtatFiltre('a_completer')}>À compléter ({nombreACompleter})</button>
         <button type="button" aria-pressed={etatFiltre === 'renseignes'} onClick={() => setEtatFiltre('renseignes')}>Renseignés ({lotsFiltres.length - nombreACompleter})</button>
@@ -423,6 +471,7 @@ export default function Historique() {
           {lotsAffiches.map((lot) => (
             <article key={lot.id}>
               <div><strong>{lot.nom}</strong>{!!propositionsParLot.get(lot.id)?.length && <StatutCharge statut="estime" />}<span>{lot.batiment} · {formatDate(lot.date_arrivee)}</span></div>
+              {boutonEspece(lot)}
               <div className="history-mobile-values">
                 <span>Livrés <b>{formatNombre(lot.quantiteLivree)}</b></span>
                 <span>Poids <b>{formatPoids(lot.total_poids_livre, 1)}</b></span>
@@ -442,7 +491,7 @@ export default function Historique() {
             <thead>
               <tr>
                 <th onClick={() => setSortOrder((ordre) => ordre === "asc" ? "desc" : "asc")}>N° lot {sortOrder === "asc" ? "↑" : "↓"}</th>
-                <th>Arrivée</th><th>Bâtiment</th><th>Restants</th>
+                <th>Espèce</th><th>Arrivée</th><th>Bâtiment</th><th>Restants</th>
                 <th>Quantité livrée</th><th>Quantité retenue</th><th>Poids total</th>
                 <th>Autoconsommation</th><th>Résultat net</th><th>Actions</th>
               </tr>
@@ -451,6 +500,7 @@ export default function Historique() {
               {lotsAffiches.map((lot) => (
                 <tr key={lot.id}>
                   <td>{lot.nom}{!!propositionsParLot.get(lot.id)?.length && <StatutCharge statut="estime" />}</td>
+                  <td>{boutonEspece(lot)}</td>
                   <td>{formatDate(lot.date_arrivee)}</td>
                   <td>{lot.batiment}</td>
                   <td>{formatNombre(lot.sujets_restants)}</td>
@@ -468,10 +518,10 @@ export default function Historique() {
                   </td>
                 </tr>
               ))}
-              {!lotsAffiches.length && <tr><td colSpan={10} className="history-empty">Aucun lot archivé à afficher.</td></tr>}
+              {!lotsAffiches.length && <tr><td colSpan={11} className="history-empty">Aucun lot archivé à afficher.</td></tr>}
             </tbody>
             {!!lotsAffiches.length && (
-              <tfoot><tr><td>Totaux</td><td>—</td><td>—</td><td>{formatNombre(lotsAffiches.reduce((total, lot) => total + lot.sujets_restants, 0))}</td><td>{formatNombre(totalLivres)}</td><td>{formatNombre(lotsAffiches.reduce((total, lot) => total + Number(lot.quantite_retenue || 0), 0))}</td><td>{formatPoids(totalPoids)}</td><td>{formatNombre(lotsAffiches.reduce((total, lot) => total + Number(lot.autoconsommation || 0), 0))}</td><td>{formatMontant(totalResultat)}</td><td>—</td></tr></tfoot>
+              <tfoot><tr><td>Totaux</td><td>—</td><td>—</td><td>—</td><td>{formatNombre(lotsAffiches.reduce((total, lot) => total + lot.sujets_restants, 0))}</td><td>{formatNombre(totalLivres)}</td><td>{formatNombre(lotsAffiches.reduce((total, lot) => total + Number(lot.quantite_retenue || 0), 0))}</td><td>{formatPoids(totalPoids)}</td><td>{formatNombre(lotsAffiches.reduce((total, lot) => total + Number(lot.autoconsommation || 0), 0))}</td><td>{formatMontant(totalResultat)}</td><td>—</td></tr></tfoot>
             )}
           </table>
         </div>
@@ -506,7 +556,7 @@ export default function Historique() {
             <h2>Analyse du lot {lotAnalyse.nom}</h2>
             <p>Consultez ses performances de production, ses livraisons, ses mortalités et son résultat économique.</p>
             <select value={lotAnalyse.id} onChange={(event) => setLotAnalyseId(event.target.value)}>
-              {lotsAffiches.map((lot) => <option key={lot.id} value={lot.id}>Lot {lot.nom} · {lot.batiment}</option>)}
+              {lotsAffiches.map((lot) => <option key={lot.id} value={lot.id}>Lot {lot.nom} · {libelleSica(lot)} · {lot.batiment}</option>)}
             </select>
           </div>
           <Link to={`/volailles/sica/historique/${lotAnalyse.id}/analyse`}>Voir l’analyse complète →</Link>

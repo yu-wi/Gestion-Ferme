@@ -1,3 +1,4 @@
+import { libelleSica, type LotAvecEspece } from "./especeSica";
 import "./AnalyseLot.css";
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -25,7 +26,7 @@ import {
   type MortaliteVolaille,
 } from "./volaillesData";
 
-type LotAnalyse = {
+type LotAnalyse = LotAvecEspece & {
   id: string;
   is_active: boolean;
   nom: string;
@@ -251,7 +252,7 @@ export default function AnalyseLot() {
         }
         subtitle={
           <>
-            Bâtiment {lot.batiment} · Arrivé le {formatDate(lot.date_arrivee)} · {lot.age || 0} jours
+            {libelleSica(lot)} · Bâtiment {lot.batiment} · Arrivé le {formatDate(lot.date_arrivee)} · {lot.age || 0} jours
             d’élevage
           </>
         }
@@ -274,7 +275,7 @@ export default function AnalyseLot() {
         >
           {lotsDisponibles.map((item) => (
             <option key={item.id} value={item.id}>
-              Lot {item.nom} · {item.batiment}
+              Lot {item.nom} · {libelleSica(item)} · {item.batiment}
             </option>
           ))}
         </select>

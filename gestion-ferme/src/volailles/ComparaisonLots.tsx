@@ -119,7 +119,7 @@ export default function ComparaisonLots({ lots, seuil }: { lots: LotComparaison[
             <article key={lot.id}>
               <Link to={`/volailles/sica/historique/${lot.id}/analyse`}>Lot {lot.nom}</Link>
               <small>
-                {lot.batiment} · Arrivée le {new Date(`${lot.date}T00:00:00`).toLocaleDateString('fr-FR')}
+                {lot.espece} · {lot.batiment} · Arrivée le {new Date(`${lot.date}T00:00:00`).toLocaleDateString('fr-FR')}
               </small>
               {lot.dateFin && (
                 <small>
@@ -172,7 +172,7 @@ export default function ComparaisonLots({ lots, seuil }: { lots: LotComparaison[
                   <td>
                     <Link to={`/volailles/sica/historique/${lot.id}/analyse`}>Lot {lot.nom}</Link>
                     <small>
-                      {lot.batiment} · Arrivée le{' '}
+                      {lot.espece} · {lot.batiment} · Arrivée le{' '}
                       {new Date(`${lot.date}T00:00:00`).toLocaleDateString('fr-FR')}
                     </small>
                     {lot.dateFin && (

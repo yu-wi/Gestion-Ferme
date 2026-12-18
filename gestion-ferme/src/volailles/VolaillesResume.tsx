@@ -1,3 +1,5 @@
+import { ChoixEspeceSica } from './ChoixEspeceSica';
+import { erreurEspece, type EspeceSica } from './especeSica';
 import './VolaillesResume.css';
 import PageHeader, { PageIcon, type PageIconName } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
@@ -137,6 +139,7 @@ export default function VolaillesResume() {
   const [deliveryLines, setDeliveryLines] = useState<FeedDeliveryLine[]>([
     nouvelleLigneLivraison(),
   ]);
+  const [newSicaSpecies, setNewSicaSpecies] = useState<EspeceSica | "">("");
   const [newSicaName, setNewSicaName] = useState("");
   const [newSicaQuantity, setNewSicaQuantity] = useState("");
   const [newSicaArrivalDate, setNewSicaArrivalDate] = useState(todayIso());
@@ -287,6 +290,7 @@ export default function VolaillesResume() {
   };
 
   const openNewSicaLot = () => {
+    setNewSicaSpecies("");
     setNewSicaName("");
     setNewSicaQuantity("");
     setNewSicaArrivalDate(todayIso());
@@ -481,6 +485,10 @@ export default function VolaillesResume() {
   };
 
   const saveNewSicaLot = async () => {
+    if (!newSicaSpecies) {
+      toast.error("Choisissez une espèce.");
+      return;
+    }
     const quantity = Number(newSicaQuantity);
     if (!newSicaName.trim() || !newSicaArrivalDate || !newSicaBuilding.trim() || !Number.isInteger(quantity) || quantity <= 0) {
       toast.error("Complétez le numéro du lot, le bâtiment, la date et l'effectif.");
@@ -489,6 +497,7 @@ export default function VolaillesResume() {
 
     setSaving(true);
     const { error } = await supabase.from("lots_volailles").insert({
+      species: newSicaSpecies,
       nom: newSicaName.trim(),
       quantite: quantity,
       date_arrivee: newSicaArrivalDate,
@@ -505,7 +514,7 @@ export default function VolaillesResume() {
     });
     if (error) {
       console.error("Erreur création lot SICA depuis résumé :", error);
-      toast.error("Le lot SICA n'a pas pu être créé.");
+      toast.error(erreurEspece(error, "Le lot SICA n'a pas pu être créé."));
     } else {
       toast.success("Lot SICA créé.");
       setNewSicaLotModalOpen(false);
@@ -1000,6 +1009,7 @@ export default function VolaillesResume() {
             </div>
             <div className="poultry-form-grid">
               <label>N° lot<input type="text" value={newSicaName} onChange={(event) => setNewSicaName(event.target.value)} placeholder="Ex. 2426" /></label>
+              <ChoixEspeceSica valeur={newSicaSpecies} changer={setNewSicaSpecies} />
               <label>Bâtiment<input type="text" value={newSicaBuilding} onChange={(event) => setNewSicaBuilding(event.target.value)} placeholder="Ex. 972AFV" /></label>
               <label>Date d'arrivée<input type="date" value={newSicaArrivalDate} onChange={(event) => setNewSicaArrivalDate(event.target.value)} /></label>
               <label>Effectif<input type="number" min="1" step="1" value={newSicaQuantity} onChange={(event) => setNewSicaQuantity(event.target.value)} /></label>

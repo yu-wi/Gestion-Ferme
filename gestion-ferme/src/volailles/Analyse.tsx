@@ -1,3 +1,5 @@
+import { FiltreEspeceSica } from './ChoixEspeceSica';
+import { especeSica, filtreSica, libelleSica } from './especeSica';
 import EconomieSicaDashboard from './EconomieSicaDashboard';
 import type {LotEco} from './economieSica';
 import { ActionIcon } from '../components/ActionButton';
@@ -96,7 +98,7 @@ export default function Analyse() {
     ? "direct"
     : "sica";
   const [annee,setAnnee]=useState("");
-  const [especeEco,setEspeceEco]=useState("");
+  const [filtreEspece,setFiltreEspece]=useState("");
   const [invalides,setInvalides]=useState(new Set<string>());
   const [propositions,setPropositions]=useState(new Map<string,number>());
   const [lotsSica, setLotsSica] = useState<LotAnalyse[]>([]);
@@ -121,7 +123,7 @@ export default function Analyse() {
     const chargerAnalyse = async () => {
       setLoading(true);
       setErreur(false);
-      setAnnee("");setEspeceEco("");
+      setAnnee("");setFiltreEspece("");
       setRecherche(''); setLotFiltreId(''); setEspeceDirecte('');
       setBatiment(''); setDateDebut(''); setDateFin('');
       try {
@@ -209,6 +211,7 @@ export default function Analyse() {
           nom: lot.nom,
           groupe: lot.batiment,
           source: "sica",
+          espece: especeSica(lot),
           detailUrl: `/volailles/sica/historique/${lot.id}/analyse`,
           quantite: lot.quantite,
           nb_morts: Number(lot.nb_morts) || 0,
@@ -268,6 +271,7 @@ export default function Analyse() {
   const lignesAffichees = lignes.filter(
     (lot) =>
       (source !== "sica" || (
+        filtreSica(lot, filtreEspece) &&
         (!batiment || lot.groupe === batiment) &&
         (!dateDebut || (lotsSica.find(item => item.id === lot.id)?.date_arrivee || "") >= dateDebut) &&
         (!dateFin || (lotsSica.find(item => item.id === lot.id)?.date_arrivee || "") <= dateFin)
@@ -294,7 +298,7 @@ export default function Analyse() {
   const productionSica = source === "sica" && onglet === "production";
   const economieSica=source==="sica"&&onglet==="economie";
   const reset = () => {
-    setAnnee("");setEspeceEco("");
+    setAnnee("");setFiltreEspece("");
     setBatiment("");
     setDateDebut("");
     setDateFin("");
@@ -349,6 +353,7 @@ export default function Analyse() {
   );
   const filtresBatiment = (
     <>
+      <label>Espèce<FiltreEspeceSica valeur={filtreEspece} changer={setFiltreEspece} /></label>
       <label>
         Bâtiment
         <select value={batiment} onChange={(event) => setBatiment(event.target.value)}>
@@ -387,7 +392,7 @@ export default function Analyse() {
       ? lignesAffichees.map((lot) => {
           const original = indexLots.get(lot.id);
           return {
-            espece: original?.espece || original?.species,
+            espece: libelleSica(lot),
             id: lot.id,
             nom: lot.nom,
             batiment: lot.groupe,
@@ -411,11 +416,7 @@ export default function Analyse() {
     .reverse();
   const economie: LotEco[] = economieSica
     ? comparables
-        .filter(
-          (l) =>
-            (!annee || l.dateFin?.startsWith(annee)) &&
-            (!especeEco || (l.espece?.trim().toLowerCase().replace(/s$/, "") || "inconnue") === especeEco),
-        )
+        .filter((l) => !annee || l.dateFin?.startsWith(annee))
         .map((l) => {
           const original = indexLots.get(l.id);
           const ca =
@@ -480,15 +481,6 @@ export default function Analyse() {
                 {annees.map((a) => (
                   <option key={a}>{a}</option>
                 ))}
-              </select>
-            </label>
-            <label>
-              Espèce
-              <select value={especeEco} onChange={(e) => setEspeceEco(e.target.value)}>
-                <option value="">Toutes</option>
-                <option value="poulet">Poulets</option>
-                <option value="pintade">Pintades</option>
-                <option value="inconnue">Non renseignée</option>
               </select>
             </label>
             {filtresLots}
@@ -720,7 +712,7 @@ function TableauLots({
           <thead>
             <tr>
               <th>Lot</th>
-              {source === "direct" && <th>Espèce</th>}
+              <th>Espèce</th>
               <th>{groupeLabel}</th>
               {mode === "production" ? (
                 <>
@@ -749,7 +741,7 @@ function TableauLots({
                   <td>
                     {lot.detailUrl ? <Link to={lot.detailUrl}>{lot.nom}</Link> : <strong>{lot.nom}</strong>}
                   </td>
-                  {source === "direct" && <td>{lot.espece ? speciesLabel(lot.espece) : "—"}</td>}
+                  <td>{lot.espece ? speciesLabel(lot.espece) : "Non renseignée"}</td>
                   <td>
                     {lot.groupe}
                     {e?.estime && <small> · Estimation</small>}

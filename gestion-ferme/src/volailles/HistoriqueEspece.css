@@ -1,0 +1,23 @@
+.history-state-filters select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ferme-bordure);
+  background: white;
+  color: var(--ferme-texte);
+  border-radius: 10px;
+}
+.history-page button.sica-species-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px;
+  background: transparent;
+  color: var(--ferme-action);
+  font-size: 13px;
+}
+.history-page .sica-species-edit svg { width: 15px; }
+.history-page .sica-species-edit:hover { text-decoration: underline; }
+@media (max-width: 760px) {
+  .history-page button.sica-species-edit { min-height: 44px; }
+}

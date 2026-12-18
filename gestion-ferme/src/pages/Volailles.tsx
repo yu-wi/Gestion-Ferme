@@ -1,3 +1,5 @@
+import { ChoixEspeceSica } from '../volailles/ChoixEspeceSica';
+import { erreurEspece, especeSica, libelleSica, type EspeceSica, type LotAvecEspece } from '../volailles/especeSica';
 import { ActionIcon } from '../components/ActionButton';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useState, useEffect  } from 'react';
@@ -23,7 +25,7 @@ import {
 
 type Mortalite = MortaliteVolaille;
 interface Evenement { title: string; date: Date; }
-interface LotVolaille {
+interface LotVolaille extends LotAvecEspece {
 id: string; nom: string; quantite: number; dateArrivee: string;
 batiment: string; mortalites: Mortalite[]; evenements: Evenement[];
 couleur: string; age: number; autoconsommation?: number;
@@ -80,6 +82,7 @@ const [lots, setLots] = useState<LotVolaille[]>([]);
 const [nom, setNom] = useState('');
 const [quantite, setQuantite] = useState('');
 const [dateArrivee, setDateArrivee] = useState('');
+const [espece, setEspece] = useState<EspeceSica | ''>('');
 const [batiment, setBatiment] = useState('');
 const [searchNom, setSearchNom] = useState('');
 const [searchBatiment, setSearchBatiment] = useState('');
@@ -211,6 +214,7 @@ const reinitialiserFormulaireLot = () => {
  setNom('');
  setQuantite('');
  setDateArrivee('');
+ setEspece('');
  setBatiment('');
  setLotEnModification(null);
 };
@@ -222,6 +226,7 @@ const fermerFormulaireLot = () => {
 
 const ouvrirModificationLot = (lot: LotVolaille) => {
  setLotEnModification(lot);
+ setEspece(especeSica(lot) ?? '');
  setNom(lot.nom);
  setQuantite(String(lot.quantite || ''));
  setDateArrivee(lot.dateArrivee || '');
@@ -231,6 +236,10 @@ const ouvrirModificationLot = (lot: LotVolaille) => {
 
 const enregistrerLot = async () => {
  if (saving) return;
+ if (!espece && !lotEnModification) {
+   toast.error('Choisissez une espèce.');
+   return;
+ }
  const quantiteNumerique = Number(quantite);
  if (!nom.trim() || quantiteNumerique <= 0 || !dateArrivee || !batiment.trim()) {
    toast.error('Complétez le nom, la quantité, la date et le bâtiment.');
@@ -251,6 +260,7 @@ const enregistrerLot = async () => {
 
 
  const donneesLot = {
+   ...(espece ? { species: espece } : {}),
    nom: nom.trim(),
    quantite: quantiteNumerique,
    age: ageCalcule,
@@ -274,7 +284,7 @@ const enregistrerLot = async () => {
 
    if (error) {
      console.error('Erreur modification du lot :', error.message);
-     toast.error("Le lot n'a pas pu être modifié.");
+     toast.error(erreurEspece(error, "Le lot n'a pas pu être modifié."));
    } else {
      await rechargerLots();
      fermerFormulaireLot();
@@ -285,6 +295,7 @@ const enregistrerLot = async () => {
  }
 
  const nouveauLot: LotVolaille = {
+   species: espece,
    id,
    nom: nom.trim(),
    quantite: quantiteNumerique,
@@ -311,7 +322,7 @@ const enregistrerLot = async () => {
 
  if (error) {
    console.error('Erreur lors de l’ajout du lot à Supabase :', error.message);
-  toast.error("Le lot n'a pas pu être enregistré.");
+  toast.error(erreurEspece(error, "Le lot n'a pas pu être enregistré."));
   } else {
    setLots([...lots, nouveauLot]);
    fermerFormulaireLot();
@@ -1147,7 +1158,7 @@ return (
            return (
              <article key={lot.id} className="poultry-mobile-card">
                <div className="poultry-mobile-card-heading">
-                 <div><strong>{lot.nom}</strong><span>{lot.batiment} · {age} jours</span></div>
+                 <div><strong>{lot.nom}</strong><span>{libelleSica(lot)} · {lot.batiment} · {age} jours</span></div>
                  <span className={`poultry-vigilance poultry-vigilance-${vigilance.tone}`}>{vigilance.label}</span>
                </div>
                <div className="poultry-mobile-values poultry-mobile-values-compact">
@@ -1197,7 +1208,7 @@ return (
 	               const vigilance = calculerVigilanceLot(lot);
                return (
                  <tr key={lot.id}>
-                   <td><button type="button" className="poultry-lot-link" onClick={() => setDetailLot(lot)}>{lot.nom}</button></td>
+                   <td><button type="button" className="poultry-lot-link" onClick={() => setDetailLot(lot)}>{lot.nom}</button><small className="lot-cell-note">{libelleSica(lot)}</small></td>
                    <td>{lot.batiment}</td>
                    <td className="lot-remaining"><strong>{formatNombre(sujetsRestants)}</strong><small>sur {formatNombre(lot.quantite)} à l’arrivée</small></td>
 	                   <td>{age} jours<small className="lot-cell-note">Arrivée le {new Date(`${lot.dateArrivee}T12:00:00`).toLocaleDateString("fr-FR")}</small></td>
@@ -1249,6 +1260,7 @@ return (
           Nom
           <input type="text" placeholder="Ex. Lot 12" value={nom} onChange={e => setNom(e.target.value)} />
         </label>
+        <ChoixEspeceSica valeur={espece} changer={setEspece} facultatif={!!lotEnModification && !especeSica(lotEnModification)} />
         <label>
           Quantité
           <input type="number" min={1} placeholder="Ex. 1 500" value={quantite} onChange={e => setQuantite(e.target.value)} />
@@ -1304,7 +1316,7 @@ return (
           <div>
             <h2>{lotDetail.nom}</h2>
             <p>
-              {lotDetail.batiment} · arrivé le {lotDetail.dateArrivee} · {ageJours} jours
+              {libelleSica(lotDetail)} · {lotDetail.batiment} · arrivé le {lotDetail.dateArrivee} · {ageJours} jours
             </p>
           </div>
         </div>

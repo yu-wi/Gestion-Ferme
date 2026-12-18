@@ -1,4 +1,5 @@
 import "./Consommations.css";
+import "./StockCommandes.css";
 import { ActionIcon } from '../components/ActionButton';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
@@ -1184,6 +1185,50 @@ export default function DashboardFeed() {
     0
   );
 
+  const sacsMois = sacsEntiers(enSacs(totalLivraisonsMoisKg));
+  const ruptureAujourdhui = autonomieStock?.dateRupture?.toDateString() === new Date().toDateString();
+  const commanderMaintenant = autonomieStock?.dateCommande?.toDateString() === new Date().toDateString();
+
+  const deliveryTable = (rows: LivraisonStock[]) => (
+    <table className="fs-table" aria-label="Livraisons d’aliment">
+      <thead>
+        <tr>
+          <th>Aliment</th>
+          <th>Date de livraison</th>
+          <th>Quantité</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((item) => (
+          <tr key={item.id}>
+            <th scope="row">
+              <FoodLabel name={item.feed_type} />
+            </th>
+            <td>{formatDate(item.date)}</td>
+            <td>
+              +{sacsEntiers(enSacs(item.quantite_kg))} sac{item.quantite_kg > POIDS_SAC_KG ? "s" : ""}
+            </td>
+            <td>
+              <DeliveryActions
+                saving={saving}
+                edit={() => modifierLivraison(item)}
+                remove={() => supprimerLivraison(item)}
+              />
+            </td>
+          </tr>
+        ))}
+        {!rows.length && (
+          <tr>
+            <td colSpan={4} className="fc-empty">
+              Aucune livraison ne correspond aux filtres.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
+
   if (loading) return <div className="feed-loading">Chargement...</div>;
 
   return (
@@ -1601,86 +1646,257 @@ export default function DashboardFeed() {
           </section>
         </div>
       )}
-      {onglet === 'stock' && <div id="feed-panel-stock" className="feed-tab-panel" role="tabpanel" aria-labelledby="feed-tab-stock">
-      <section className="feed-kpis">
-        <FeedKpi tone="green" icon="▣" label="Stock total" value={`${sacsEntiers(enSacs(stockTotal))} sacs`} note="Disponible en stock" />
-        <FeedKpi tone="violet" icon="□" label="Besoin sur 7 jours" value={`${Math.ceil(besoinTotalSacs)} sacs`} note="Prévision calculée" />
-        <FeedKpi
-          tone="orange"
-          icon="⌛"
-          label="Stock jusqu’au"
-          value={autonomieStock?.dateFinStock ? formatDateCourte(autonomieStock.dateFinStock) : autonomieStock ? "Après 180 j" : "Non calculé"}
-          note={autonomieStock?.feedType ? `Rupture prévue : ${autonomieStock.feedType}` : "Selon les lots actifs"}
-        />
-        <FeedKpi
-          tone="green"
-          icon="⌑"
-          label="Commander le"
-          value={autonomieStock?.dateCommande ? formatDateCourte(autonomieStock.dateCommande) : autonomieStock ? "Pas nécessaire" : "À définir"}
-          note={autonomieStock?.dateCommande ? `${DELAI_COMMANDE_JOURS} jours avant la rupture` : "Aucune rupture proche"}
-        />
-      </section>
+      {onglet === "stock" && (
+        <div
+          id="feed-panel-stock"
+          className="feed-tab-panel feed-daily-dashboard fs-dashboard"
+          role="tabpanel"
+          aria-labelledby="feed-tab-stock"
+        >
+          <section className="fs-available">
+            <header>
+              <h2>Stock disponible</h2>
+              <small>Sacs de {POIDS_SAC_KG} kg</small>
+            </header>
+            <div className="fs-cards">
+              {stock.map(({ feedType: name, stock: kg }) => {
+                const need = prevision.find((item) => memeAliment(item.feedType, name))?.aCommanderSacs;
+                const status =
+                  kg < 0
+                    ? "Stock négatif"
+                    : kg === 0
+                      ? "Rupture de stock"
+                      : need
+                        ? "Stock faible"
+                        : "En stock";
+                return (
+                  <article
+                    className="fc-panel"
+                    key={name}
+                    data-level={kg <= 0 ? "danger" : need ? "warning" : "ok"}
+                  >
+                    <FoodLabel name={name} />
+                    <strong>
+                      <StockQuantity sacs={enSacs(kg)} unit />
+                    </strong>
+                    <span
+                      className="fs-status"
+                      title={kg > 0 && need ? "Le stock ne couvre pas les besoins à 7 jours" : undefined}
+                    >
+                      {status}
+                    </span>
+                  </article>
+                );
+              })}
+            </div>
+            {!stock.length && <p className="fc-empty">Aucun mouvement de stock enregistré.</p>}
+          </section>
 
-      <section className="feed-panel">
-        <div className="feed-panel-heading"><div><h2>Stock par aliment</h2><p>Situation actuelle calculée à partir des livraisons et consommations.</p></div></div>
-        <div className="feed-stock-grid">
-          {stock.map((item, index) => (
-            <article key={item.feedType} className={item.stock < 0 ? "feed-stock-alert" : ""}>
-              <div className="feed-stock-heading"><span className={`feed-type-icon feed-type-${index % 3}`}>{index % 3 === 0 ? "⌁" : index % 3 === 1 ? "◔" : "♧"}</span><strong>{item.feedType}</strong><b>{sacsEntiers(enSacs(item.stock))} sacs</b></div>
-            </article>
-          ))}
-          {!stock.length && <div className="feed-empty">Aucun mouvement de stock enregistré.</div>}
-        </div>
-      </section>
-
-      <section className="feed-panel feed-forecast">
-        <div className="feed-panel-heading"><div><h2>Prévision de commande à 7 jours</h2><p>Calculée avec les lots actifs, leur âge, les sujets restants et le stock.</p></div></div>
-        {joursSansReference > 0 && <div className="feed-warning">ⓘ {joursSansReference} journée(s) de lot ne disposent pas d’une référence. La prévision peut être sous-estimée.</div>}
-        <div className="feed-table-wrap">
-          <table className="feed-table">
-            <thead><tr><th>Aliment</th><th>Sacs à consommer</th><th>Stock en sacs</th><th>Sacs à commander</th></tr></thead>
-            <tbody>{prevision.map((item, index) => <tr key={item.feedType}><td><span className={`feed-type-icon feed-type-${index % 3}`}>{index % 3 === 0 ? "⌁" : index % 3 === 1 ? "◔" : "♧"}</span>{item.feedType}</td><td>{Math.ceil(item.besoinSacs)}</td><td>{sacsEntiers(item.stockSacs)}</td><td className={item.aCommanderSacs > 0 ? "feed-order-needed" : "feed-order-ok"}>{item.aCommanderSacs}</td></tr>)}</tbody>
-            {!!prevision.length && <tfoot><tr><td>Total</td><td>{Math.ceil(besoinTotalSacs)}</td><td>{sacsEntiers(enSacs(stockTotal))}</td><td>{commandeTotaleSacs}</td></tr></tfoot>}
-          </table>
-        </div>
-      </section>
-
-        <section className="feed-panel feed-tracking-panel">
-          <div className="feed-tracking-heading">
-            <div><span className="feed-tracking-icon feed-tracking-icon-truck"><PageIcon name="stock" /></span><div><h2>Suivi des livraisons d’aliment</h2><p>Enregistrement des entrées de stock.</p></div></div>
-            <button type="button" onClick={() => { annulerModificationLivraison(); setLivraisonModalOpen(true); }}>⊕ Enregistrer</button>
-          </div>
-          <div className="feed-tracking-kpis">
-            <FeedMiniKpi tone="green" label="Livraisons ce mois" value={String(livraisonsMois.length)} note="Entrées" icon="🚚" />
-            <FeedMiniKpi tone="green" label="Total ce mois" value={`${sacsEntiers(enSacs(totalLivraisonsMoisKg))} sacs`} note="Toutes références" icon="▣" />
-            <FeedMiniKpi tone="green" label="Dernière livraison" value={livraisons[0] ? formatDate(livraisons[0].date) : "Aucune"} note="Stock" icon="□" />
-          </div>
-          <div className="feed-tracking-filters feed-delivery-filters">
-            <input type="search" value={deliverySearch} onChange={(event) => setDeliverySearch(event.target.value)} placeholder="Rechercher un aliment..." />
-            <select value={deliveryFeedFilter} onChange={(event) => setDeliveryFeedFilter(event.target.value)}>
-              <option value="tous">Tous aliments</option>
-              {typesAliment.map((type) => <option key={type} value={type}>{type}</option>)}
-            </select>
-          </div>
-          <div className="feed-tracking-table-wrap">
-            <table className="feed-tracking-table">
-              <thead><tr><th>Aliment</th><th>Dernière livraison</th><th>Quantité</th><th>Actions</th></tr></thead>
+          <section className="fc-panel fs-forecast">
+            <header>
+              <span className="fc-icon">
+                <PageIcon name="calendrier" />
+              </span>
+              <div>
+                <h2>Prévision de commande à {PREVISION_JOURS} jours</h2>
+                <small>Selon l’âge et l’effectif restant des lots actifs et le stock disponible.</small>
+              </div>
+            </header>
+            {joursSansReference > 0 && (
+              <p className="fs-warning">
+                <PageIcon name="alerte" />
+                <span>
+                  <b>
+                    {joursSansReference} {joursSansReference === 1 ? "journée" : "journées"} de lot sans
+                    référence alimentaire.
+                  </b>{" "}
+                  La prévision peut être sous-estimée.
+                </span>
+              </p>
+            )}
+            <table aria-label="Prévision en sacs">
+              <thead>
+                <tr>
+                  <th>Aliment</th>
+                  <th>Besoin à {PREVISION_JOURS} jours</th>
+                  <th>Stock disponible</th>
+                  <th>Sacs à commander</th>
+                </tr>
+              </thead>
               <tbody>
-                {deliveryRows.map((item) => (
-                  <tr key={item.id}>
-                    <td><span className="feed-type-pill">▣</span><strong>{item.feed_type}</strong></td>
-                    <td>{formatDate(item.date)}</td>
-                    <td className="feed-delivery-quantity">+{sacsEntiers(enSacs(item.quantite_kg))} sacs</td>
-                    <td><div className="feed-row-actions"><button type="button" title="Modifier" onClick={() => modifierLivraison(item)} disabled={saving}>✎</button><button type="button" title="Supprimer" onClick={() => supprimerLivraison(item)} disabled={saving}>🗑</button></div></td>
+                {prevision.map((item) => (
+                  <tr key={item.feedType}>
+                    <th scope="row">
+                      <FoodLabel name={item.feedType} />
+                    </th>
+                    <td>{Math.ceil(item.besoinSacs)}</td>
+                    <td className={item.stockSacs <= 0 ? "fs-danger" : undefined}>
+                      <StockQuantity sacs={item.stockSacs} />
+                    </td>
+                    <td>
+                      {item.aCommanderSacs > 0 ? (
+                        <strong className="fs-order">{item.aCommanderSacs}</strong>
+                      ) : (
+                        0
+                      )}
+                    </td>
                   </tr>
                 ))}
-                {!deliveryRows.length && <tr><td colSpan={4}><div className="feed-empty">Aucune livraison ne correspond aux filtres.</div></td></tr>}
+                {!prevision.length && (
+                  <tr>
+                    <td className="fc-empty" colSpan={4}>
+                      Aucun besoin ni stock à afficher.
+                    </td>
+                  </tr>
+                )}
               </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Total</th>
+                  <td>{Math.ceil(besoinTotalSacs)}</td>
+                  <td className={stockTotal <= 0 ? "fs-danger" : undefined}>
+                    <StockQuantity sacs={enSacs(stockTotal)} />
+                  </td>
+                  <td>
+                    <strong className={commandeTotaleSacs > 0 ? "fs-order" : undefined}>
+                      {commandeTotaleSacs}
+                    </strong>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
-          </div>
-          {livraisons.length > 6 && <button type="button" className="feed-view-all" onClick={() => setHistoryModal("livraisons")}>Voir toutes les livraisons →</button>}
-        </section>
-      </div>}
+            {(prevision.some(
+              (item) =>
+                !Number.isInteger(item.besoinSacs) || !Number.isInteger(item.stockSacs) || item.stockSacs < 0,
+            ) ||
+              commandeTotaleSacs > 0) && (
+              <p className="fs-note">
+                Les totaux de besoin et de stock sont calculés avant arrondi. Les commandes additionnent les
+                manques arrondis au sac supérieur par aliment, stocks négatifs inclus.
+              </p>
+            )}
+            <div className="fs-dates">
+              <div data-level={ruptureAujourdhui ? "danger" : commanderMaintenant ? "warning" : undefined}>
+                <PageIcon name="alerte" />
+                <div>
+                  <span>Rupture de stock prévue</span>
+                  <strong>
+                    {autonomieStock?.dateRupture
+                      ? formatDateCourte(autonomieStock.dateRupture)
+                      : autonomieStock
+                        ? `Après ${HORIZON_AUTONOMIE_JOURS} j`
+                        : "Non calculée"}
+                    {autonomieStock?.feedType && (
+                      <>
+                        {" "}
+                        · <span className="fs-name">{autonomieStock.feedType}</span>
+                      </>
+                    )}
+                  </strong>
+                  {autonomieStock?.dateFinStock && (
+                    <small>
+                      {ruptureAujourdhui
+                        ? "Stock insuffisant aujourd’hui"
+                        : `${commanderMaintenant ? "Imminente · " : ""}Stock jusqu’au ${formatDateCourte(autonomieStock.dateFinStock)}`}
+                    </small>
+                  )}
+                </div>
+              </div>
+              <div data-level={commanderMaintenant ? "warning" : undefined}>
+                <PageIcon name="calendrier" />
+                <div>
+                  <span>Date de commande conseillée</span>
+                  <strong>
+                    {autonomieStock?.dateCommande
+                      ? formatDateCourte(autonomieStock.dateCommande)
+                      : autonomieStock
+                        ? "Pas nécessaire"
+                        : "À définir"}
+                    {commanderMaintenant && " · Commander aujourd’hui"}
+                  </strong>
+                  <small>Anticipation de {DELAI_COMMANDE_JOURS} jours</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <details className="fc-panel fs-deliveries">
+            <summary>
+              <span className="fc-icon">
+                <PageIcon name="livraison" />
+              </span>
+              <span>
+                <strong>Suivi des livraisons d’aliment</strong>
+                <small>
+                  {livraisonsMois.length} livraison{livraisonsMois.length > 1 ? "s" : ""} ce mois · {sacsMois}{" "}
+                  sac{sacsMois > 1 ? "s réceptionnés" : " réceptionné"}
+                </small>
+              </span>
+              <PageIcon name="chevron" />
+            </summary>
+            <div className="fs-body">
+              <div className="fs-stats">
+                <div>
+                  <PageIcon name="livraison" />
+                  <span>
+                    Livraisons ce mois<b>{livraisonsMois.length}</b>
+                  </span>
+                </div>
+                <div>
+                  <PageIcon name="stock" />
+                  <span>
+                    Sacs reçus ce mois<b>{sacsMois}</b>
+                  </span>
+                </div>
+                <div>
+                  <PageIcon name="calendrier" />
+                  <span>
+                    Dernière livraison<b>{livraisons[0] ? formatDate(livraisons[0].date) : "Aucune"}</b>
+                  </span>
+                </div>
+              </div>
+              <div className="fc-filters">
+                <input
+                  type="search"
+                  aria-label="Rechercher un aliment"
+                  value={deliverySearch}
+                  onChange={(event) => setDeliverySearch(event.target.value)}
+                  placeholder="Rechercher un aliment…"
+                />
+                <select
+                  aria-label="Filtrer par aliment"
+                  value={deliveryFeedFilter}
+                  onChange={(event) => setDeliveryFeedFilter(event.target.value)}
+                >
+                  <option value="tous">Tous aliments</option>
+                  {typesAliment.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="fc-save"
+                  onClick={() => {
+                    annulerModificationLivraison();
+                    setLivraisonModalOpen(true);
+                  }}
+                >
+                  <ActionIcon name="add" />
+                  Enregistrer
+                </button>
+              </div>
+              {deliveryTable(deliveryRows)}
+              {livraisons.length > 6 && (
+                <button type="button" className="fc-history" onClick={() => setHistoryModal("livraisons")}>
+                  Voir toutes les livraisons <PageIcon name="chevron" />
+                </button>
+              )}
+            </div>
+          </details>
+        </div>
+      )}
       {onglet === 'references' && <div id="feed-panel-references" className="feed-tab-panel" role="tabpanel" aria-labelledby="feed-tab-references">
       <section className="feed-panel"><div className="feed-panel-heading"><div><h2>Références alimentaires</h2><p>Consommation prévisionnelle par âge et prix HT d’un sac de 25 kg.</p></div></div><div className="feed-reference-heading"><span>{references.length} référence(s)</span></div><div className="feed-table-wrap"><table className="feed-table feed-reference-table"><thead><tr><th>Aliment</th><th>Âge minimum</th><th>Âge maximum</th><th>Consommation / sujet / jour</th><th>Prix du sac HT</th><th>Actions</th></tr></thead><tbody>{references.map((reference, index) => <tr key={reference.id}><td><span className={`feed-type-icon feed-type-${index % 3}`}>⌁</span>{reference.feed_type}</td><td>{reference.age_min_days} jours</td><td>{reference.age_max_days} jours</td><td>{reference.daily_consumption_g} g</td><td>{(reference.feed_price_ht || 0).toFixed(2)} €</td><td><div className="feed-row-actions"><button type="button" title="Modifier" onClick={() => ouvrirModificationReference(reference)}>✎</button><button type="button" title="Supprimer" onClick={() => supprimerReference(reference)}>🗑</button></div></td></tr>)}{!references.length && <tr><td colSpan={6}><div className="feed-empty">Aucune référence alimentaire. Ajoutez une référence pour préparer vos prévisions.</div></td></tr>}</tbody></table></div></section>      </div>}
 
@@ -1765,7 +1981,7 @@ export default function DashboardFeed() {
           <div className="poultry-modal poultry-modal-medium">
             <ModalCloseButton onClick={() => { setLivraisonModalOpen(false); annulerModificationLivraison(); }} disabled={saving} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">🚚</span>
+              <span className="poultry-modal-icon"><PageIcon name="livraison" /></span>
               <div>
                 <h2>{livraisonEnModification ? "Modifier la livraison" : "Ajouter une livraison au stock"}</h2>
                 <p>Enregistrer une ou plusieurs entrées de sacs de 25 kg.</p>
@@ -1791,7 +2007,7 @@ export default function DashboardFeed() {
                     <div className="direct-sale-product-line-heading">
                       <strong>Aliment {index + 1}</strong>
                       {livraisonLignes.length > 1 && (
-                        <button type="button" onClick={() => setLivraisonLignes((lignes) => lignes.filter((_, lineIndex) => lineIndex !== index))}>⌫</button>
+                        <button type="button" onClick={() => setLivraisonLignes((lignes) => lignes.filter((_, lineIndex) => lineIndex !== index))} aria-label="Retirer cet aliment"><PageIcon name="supprimer" /></button>
                       )}
                     </div>
                     <div className="poultry-form-grid">
@@ -1804,12 +2020,12 @@ export default function DashboardFeed() {
                   </div>
                 ))}
                 <button type="button" className="direct-sale-add-line" onClick={() => setLivraisonLignes((lignes) => [...lignes, nouvelleLigneLivraison()])}>
-                  ＋ Ajouter un autre aliment
+                  Ajouter un autre aliment
                 </button>
               </div>
             )}
             <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-primary" onClick={enregistrerLivraison} disabled={saving}>{saving ? "Enregistrement..." : "▣ Ajouter au stock"}</button>
+              <button type="button" className="poultry-modal-primary" onClick={enregistrerLivraison} disabled={saving}>{saving ? "Enregistrement..." : "Ajouter au stock"}</button>
               <button type="button" className="poultry-modal-secondary" onClick={() => { setLivraisonModalOpen(false); annulerModificationLivraison(); }}>Annuler</button>
             </div>
           </div>
@@ -1818,7 +2034,18 @@ export default function DashboardFeed() {
 
       {historyModal === "consommations" && <div className="poultry-modal-backdrop"><div className="poultry-modal poultry-modal-large feed-history-modal"><ModalCloseButton onClick={() => setHistoryModal(null)} disabled={saving} /><div className="poultry-modal-header"><span className="poultry-modal-icon">▥</span><div><h2>Toutes les consommations</h2><p>{consommations.length} saisie(s) enregistrée(s).</p></div></div><div className="feed-full-history">{consommations.map((item) => { const lotId = item.source_type === "vente_directe" ? item.direct_sale_lot_id : item.lot_id; const lot = lots.find((candidate) => candidate.id === lotId && candidate.source === item.source_type); const lotLabel = lot?.nom || (lotId ? "Lot supprimé" : "Historique sans lot"); return <Mouvement key={item.id} titre={`${lotLabel} · ${item.feed_type}`} sousTitre={`${item.source_type === "vente_directe" ? "Vente directe" : "SICA Madras"} · ${formatDate(item.date)}`} valeur={`-${sacsEntiers(enSacs(item.quantite_kg))} sacs`} onEdit={() => modifierConsommation(item)} onDelete={() => supprimerConsommation(item)} saving={saving} />; })}</div></div></div>}
 
-      {historyModal === "livraisons" && <div className="poultry-modal-backdrop"><div className="poultry-modal poultry-modal-large feed-history-modal"><ModalCloseButton onClick={() => setHistoryModal(null)} disabled={saving} /><div className="poultry-modal-header"><span className="poultry-modal-icon">🚚</span><div><h2>Toutes les livraisons de stock</h2><p>{livraisons.length} entrée(s) enregistrée(s).</p></div></div><div className="feed-full-history">{livraisons.map((item) => <Mouvement key={item.id} titre={item.feed_type} sousTitre={formatDate(item.date)} valeur={`+${sacsEntiers(enSacs(item.quantite_kg))} sacs`} onEdit={() => modifierLivraison(item)} onDelete={() => supprimerLivraison(item)} saving={saving} />)}</div></div></div>}
+      {historyModal === "livraisons" && !livraisonModalOpen && (
+        <div className="poultry-modal-backdrop">
+          <div className="poultry-modal poultry-modal-large feed-history-modal">
+            <ModalCloseButton onClick={() => setHistoryModal(null)} disabled={saving} />
+            <div className="poultry-modal-header">
+              <span className="poultry-modal-icon"><PageIcon name="livraison" /></span>
+              <div><h2>Toutes les livraisons de stock</h2><p>{livraisons.length} entrée(s) enregistrée(s).</p></div>
+            </div>
+            <div className="feed-full-history feed-daily-dashboard fs-dashboard">{deliveryTable(livraisons)}</div>
+          </div>
+        </div>
+      )}
 
 
 
@@ -1827,32 +2054,79 @@ export default function DashboardFeed() {
   );
 }
 
-function FeedKpi({ tone, icon, label, value, note }: { tone: string; icon: string; label: string; value: string; note: string }) {
-  return <article className="feed-kpi"><span className={`feed-kpi-icon feed-kpi-${tone}`}>{icon}</span><div><small>{label}</small><strong>{value}</strong><em>{note}</em></div></article>;
+// Ne pas appliquer le plancher à zéro de sacsEntiers aux soldes de stock.
+// Le poids signé reste visible lorsque la conversion donne une fraction de sac.
+function StockQuantity({ sacs, unit = false }: { sacs: number; unit?: boolean }) {
+  const rounded = Math.round(sacs);
+  const fraction = !Number.isInteger(sacs);
+  return (
+    <>
+      {fraction && rounded !== 0 && "≈ "}
+      {fraction && rounded === 0
+        ? sacs.toLocaleString("fr-FR", { maximumFractionDigits: 10 })
+        : formatNombre(rounded)}
+      {unit && <small> {Math.abs(sacs) > 1 ? "sacs" : "sac"}</small>}
+      {fraction && (
+        <small className="fs-weight">
+          {(sacs * POIDS_SAC_KG).toLocaleString("fr-FR", { maximumFractionDigits: 10 })} kg
+        </small>
+      )}
+    </>
+  );
 }
 
-function FeedMiniKpi({
-  tone,
-  label,
-  value,
-  note,
-  icon,
+function FoodLabel({ name }: { name: string }) {
+  const type = normaliserAliment(name);
+  return (
+    <span className="fc-food" data-food={type}>
+      <span className="fc-icon">
+        <PageIcon
+          name={
+            type === "starter"
+              ? "plante"
+              : type === "croissance"
+                ? "aliment"
+                : type === "finition"
+                  ? "recolte"
+                  : "stock"
+          }
+        />
+      </span>
+      {name}
+    </span>
+  );
+}
+
+function DeliveryActions({
+  saving,
+  edit,
+  remove,
 }: {
-  tone: "green" | "red";
-  label: string;
-  value: string;
-  note: string;
-  icon: string;
+  saving: boolean;
+  edit: () => void;
+  remove: () => void;
 }) {
   return (
-    <article className={`feed-mini-kpi feed-mini-kpi-${tone}`}>
-      <div>
-        <small>{label}</small>
-        <strong>{value}</strong>
-        <em>{note}</em>
-      </div>
-      <span>{icon}</span>
-    </article>
+    <div className="fs-actions">
+      <button
+        type="button"
+        title="Modifier"
+        aria-label="Modifier la livraison"
+        onClick={edit}
+        disabled={saving}
+      >
+        <ActionIcon name="edit" />
+      </button>
+      <button
+        type="button"
+        title="Supprimer"
+        aria-label="Supprimer la livraison"
+        onClick={remove}
+        disabled={saving}
+      >
+        <PageIcon name="supprimer" />
+      </button>
+    </div>
   );
 }
 

@@ -1,3 +1,4 @@
+import { ActionIcon } from "../components/ActionButton";
 import StatutCharge from "./StatutCharge";
 import { useState } from "react";
 import { formatMontant } from "../outils/formatNombre";
@@ -27,10 +28,10 @@ export default function ChargeValider({ label, montant, enregistree, detail, dis
     <small><StatutCharge statut={enregistree ? "enregistre" : "estime"} />{!enregistree && <span className="lot-charge-detail">{detail}</span>}</small>
     <div className="lot-charge-actions">
       {(!enregistree || editing) ? <button type="button" className="lot-charge-confirm" title="Valider et enregistrer la charge"
-        aria-label={`Valider ${label.toLowerCase()}`} disabled={disabled || (editing && invalide)} onClick={enregistrer}>✓</button>
-        : <span className="lot-charge-saved" aria-label="Charge enregistrée">✓</span>}
+        aria-label={`Valider ${label.toLowerCase()}`} disabled={disabled || (editing && invalide)} onClick={enregistrer}><ActionIcon name="save" /></button>
+        : <span className="lot-charge-saved" aria-label="Charge enregistrée"><ActionIcon name="save" /></span>}
       {!editing ? <button type="button" title="Modifier le montant TTC" aria-label={`Modifier ${label.toLowerCase()}`}
-        disabled={disabled} onClick={() => { setValeur(String(montant)); setEditing(true); }}>✎</button>
+        disabled={disabled} onClick={() => { setValeur(String(montant)); setEditing(true); }}><ActionIcon name="edit" /></button>
         : <button type="button" disabled={disabled} onClick={() => setEditing(false)}>Annuler</button>}
     </div>
   </div>;

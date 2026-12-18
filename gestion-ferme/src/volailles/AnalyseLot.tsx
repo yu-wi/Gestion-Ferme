@@ -1,11 +1,12 @@
-import PageHeader from '../components/PageHeader';
+import "./AnalyseLot.css";
+import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { chargerTarifsFiges, figerTarifsLot } from "./tarifsFigesService";
 import type { TarifsFiges } from "./tarifsFiges";
 import FicheClotureImpression from "./FicheClotureImpression";
 import { creerFicheCloture, type ConsoFiche, type ReferenceFiche } from "./ficheCloture";
-import { ActionButton, ActionLink } from "../components/ActionButton";
+import { ActionButton, ActionIcon, ActionLink } from "../components/ActionButton";
 import StatutCharge from "./StatutCharge";
 import FinaliserLotModal from "./FinaliserLotModal";
 import { enregistrerFinalisationLot } from "./finalisationLotService";
@@ -26,6 +27,7 @@ import {
 
 type LotAnalyse = {
   id: string;
+  is_active: boolean;
   nom: string;
   quantite: number;
   date_arrivee: string;
@@ -50,7 +52,14 @@ const chargeLabels: Record<string, string> = {
   ramassage: "Ramassage",
   livraison: "Livraison",
 };
-const chargeColors = ["#209447", "#f5b000", "#3b78d8", "#8b6bd9", "#a7b1bc"];
+const chargeColors: Record<string, string> = {
+  aliment: "var(--ferme-action)",
+  achat_poussins: "var(--ferme-attente)",
+  ramassage: "var(--ferme-stock)",
+  livraison: "var(--ferme-planning)",
+};
+const chargeColor = (type: string, index: number) =>
+  chargeColors[type] ?? `hsl(${(index * 137.5 + 325) % 360} 45% 45%)`;
 
 export default function AnalyseLot() {
   const { lotId } = useParams();
@@ -67,6 +76,7 @@ export default function AnalyseLot() {
   const [referencesFiche, setReferencesFiche] = useState<ReferenceFiche[]>([]);
   const [exporting, setExporting] = useState(false);
   const [reload, setReload] = useState(0);
+  const [seuilMortalite,setSeuilMortalite] = useState<number|null>(null);
   const [saving, setSaving] = useState(false);
   const [formulaire, setFormulaire] = useState<VerificationFinalisation | null>(null);
   const [erreurSaisie, setErreurSaisie] = useState("");
@@ -97,6 +107,8 @@ export default function AnalyseLot() {
         const cout = calculerCoutAliment(consommationsResult, snapshot?.references ?? referencesResult.data ?? [], snapshot?.tvaAliment);
         if (!active) return;
         const lotsArchives = lots as LotAnalyse[];
+        const seuil = tarifsResult.data?.find(row=>row.key==="mortality_alert_threshold")?.value;
+        setSeuilMortalite(seuil!=null && String(seuil).trim() && Number.isFinite(Number(seuil)) ? Number(seuil) : null);
         setLotsDisponibles(lotsArchives);
         setLot(lotsArchives.find((item) => item.id === lotId) || null);
         setCharges(chargesResult.map((charge) => ({ ...charge, montant: Number(charge.montant) || 0 })));
@@ -137,7 +149,7 @@ export default function AnalyseLot() {
     const segments = repartition.reduce((acc, charge, index) => {
       const debut = acc.fin;
       const fin = index === repartition.length - 1 || totalCharges <= 0 ? 360 : debut + (charge.montant / totalCharges) * 360;
-      acc.segments.push(`${chargeColors[index % chargeColors.length]} ${debut}deg ${fin}deg`);
+      acc.segments.push(`${chargeColor(charge.type,index)} ${debut}deg ${fin}deg`);
       acc.fin = fin;
       return acc;
     }, { segments: [] as string[], fin: 0 }).segments;
@@ -213,129 +225,541 @@ export default function AnalyseLot() {
   if (erreur) return <div className="history-page"><p className="history-empty" role="alert">{erreur}</p><ActionLink icon="back" label="Retour à l’historique SICA" to="/volailles/sica/historique" /></div>;
   if (!lot || !donnees) return <div className="history-page"><div className="history-empty">Lot introuvable.</div></div>;
 
+  const completed = donnees.fiche.verifications.filter((v) => v.fait);
+  const pending = donnees.fiche.raisons.length > 0;
+  const estimated = donnees.aValider.length > 0;
+  const marginLabel = estimated ? "Marge nette estimée" : "Marge nette";
+  const sign = donnees.resultat > 0 ? "green" : donnees.resultat < 0 ? "red" : "neutral";
+  const highMortality = seuilMortalite !== null && donnees.tauxMortalite > seuilMortalite;
+
   return (
-    <div className="lot-analysis-page">
-      <div className="lot-analysis-breadcrumb"><Link to="/volailles/sica/historique">Historique SICA</Link><span>›</span><span>{lot.nom}</span><span>›</span><strong>Analyse complète</strong></div>
+    <div className="lot-analysis-page la">
+      <div className="lot-analysis-breadcrumb">
+        <Link to="/volailles/sica/historique">Historique SICA</Link>
+        <PageIcon name="chevron" />
+        <span>{lot.nom}</span>
+        <PageIcon name="chevron" />
+        <strong>Analyse complète</strong>
+      </div>
       <PageHeader
         icon="analyse"
         title={
           <>
-            Analyse complète – Lot {lot.nom} <span className="page-status">Terminé</span>
+            Analyse du lot {lot.nom}{" "}
+            <span className="page-status">{lot.is_active ? "En cours" : "Terminé"}</span>
           </>
         }
         subtitle={
           <>
-            Arrivé le {formatDate(lot.date_arrivee)} · Bâtiment {lot.batiment} · Période de {lot.age || 0}{" "}
-            jours
+            Bâtiment {lot.batiment} · Arrivé le {formatDate(lot.date_arrivee)} · {lot.age || 0} jours
+            d’élevage
           </>
         }
-        details={
-          <label className="lot-analysis-selector">
-            Lot analysé
-            <select
-              disabled={saving || !!formulaire}
-              value={lot.id}
-              onChange={(event) => navigate(`/volailles/sica/historique/${event.target.value}/analyse`)}
-            >
-              {lotsDisponibles.map((item) => (
-                <option key={item.id} value={item.id}>
-                  Lot {item.nom} · {item.batiment}
-                </option>
-              ))}
-            </select>
-          </label>
-        }
       >
-        <ActionButton
-          icon="print"
-          label="Fiche PDF / imprimer"
-          disabled={saving}
-          onClick={() => window.print()}
-        />
+        <ActionButton icon="print" label="PDF / Imprimer" disabled={saving} onClick={() => window.print()} />
         <ActionButton
           icon="download"
-          label={exporting ? "Création…" : "Fiche Excel"}
+          label={exporting ? "Création…" : "Excel"}
           disabled={saving || exporting}
           onClick={exporterExcel}
         />
         <ActionLink icon="back" label="Retour à l’historique SICA" to="/volailles/sica/historique" />
       </PageHeader>
+      <label className="lot-analysis-selector">
+        Lot analysé
+        <select
+          disabled={saving || !!formulaire}
+          value={lot.id}
+          onChange={(event) => navigate(`/volailles/sica/historique/${event.target.value}/analyse`)}
+        >
+          {lotsDisponibles.map((item) => (
+            <option key={item.id} value={item.id}>
+              Lot {item.nom} · {item.batiment}
+            </option>
+          ))}
+        </select>
+      </label>
 
-      <section className="history-kpis">
-        <HistoryMetric tone="orange" icon="€" label={donnees.aValider.length ? "Résultat net estimé" : "Résultat net"} value={formatMontant(donnees.resultat)} note={`Taux de marge : ${formatNombre(donnees.tauxMarge, 1)} %`} />
-        <HistoryMetric tone="blue" icon="♧" label="Sujets livrés" value={formatNombre(donnees.quantiteLivree)} note={`Sur ${formatNombre(lot.quantite)} sujets arrivés`} />
-        <HistoryMetric tone="green" icon="⚖" label="Poids total livré" value={formatPoids(donnees.totalPoids)} note={`Poids moyen : ${formatPoids(donnees.poidsMoyen)}`} />
-        <HistoryMetric tone="red" icon="✝" label="Taux de mortalité" value={`${formatNombre(donnees.tauxMortalite, 1)} %`} note={`${formatNombre(lot.nb_morts || 0)} sujets perdus`} />
+      <section className="la-metrics" aria-label="Indicateurs principaux">
+        <HistoryMetric
+          tone={sign}
+          icon={<ActionIcon name="money" />}
+          label={estimated ? "Résultat net estimé" : "Résultat net"}
+          value={formatMontant(donnees.resultat)}
+          note={`Taux de marge · ${formatNombre(donnees.tauxMarge, 1)} %`}
+        />
+        <HistoryMetric
+          tone="blue"
+          icon={<PageIcon name="volaille" />}
+          label="Sujets livrés"
+          value={formatNombre(donnees.quantiteLivree)}
+          note={`Sur ${formatNombre(lot.quantite)} sujets arrivés`}
+        />
+        <HistoryMetric
+          tone="purple"
+          icon={<WeightIcon />}
+          label="Poids total livré"
+          value={formatPoids(donnees.totalPoids)}
+          note={`Poids moyen · ${formatPoids(donnees.poidsMoyen).replace(" ", " ")}`}
+        />
+        <HistoryMetric
+          tone="red"
+          icon={<PageIcon name="mortalite" />}
+          label="Taux de mortalité"
+          value={`${formatNombre(donnees.tauxMortalite, 1)} %`}
+          note={`${formatNombre(lot.nb_morts || 0)} sujets perdus`}
+        />
       </section>
-
-      <section className="history-panel lot-finalisation" aria-labelledby="finaliser-titre">
-        <div className="lot-finalisation-heading"><div><h2 id="finaliser-titre">Finaliser ce lot</h2><p>Vérifications de la fiche de clôture du lot archivé.</p></div><strong className={`lot-finalisation-status ${donnees.fiche.raisons.length ? 'a-completer' : 'pret'}`} role="status">{donnees.fiche.raisons.length ? 'À compléter' : 'Prêt à clôturer'}</strong></div>
-        <p>{donnees.fiche.verifications.filter(v=>v.fait).length} / {donnees.fiche.verifications.length} vérifications terminées</p>
-        {donnees.fiche.raisons.length ? <ul className="lot-finalisation-tasks">{donnees.fiche.verifications.filter(v=>!v.fait).map(tache=><li key={tache.id}><span>{tache.raison}</span><button type="button" disabled={saving} onClick={()=>ouvrirAction(tache)}>{tache.action==='validation'?'Valider le calcul':tache.action==='tarifs'?'Figer les tarifs':tache.action==='effectifs'?'Vérifier les effectifs':'Renseigner'} →</button></li>)}</ul> : <p className="history-completion-done">✓ Les charges, les recettes et les effectifs sont renseignés. La fiche complète est prête à être exportée.</p>}
-        <details><summary>Voir les points vérifiés</summary><ul>{donnees.fiche.verifications.filter(v=>v.fait).map(v=><li key={v.id}>✓ {v.libelle}</li>)}</ul></details>
-        <div className="lot-finalisation-exports"><ActionButton icon="print" compact={false} label={donnees.fiche.raisons.length?'Exporter le PDF provisoire':'Exporter la fiche PDF'} disabled={saving} onClick={()=>window.print()}/><ActionButton icon="download" compact={false} label={exporting?'Création…':donnees.fiche.raisons.length?'Exporter l’Excel provisoire':'Exporter la fiche Excel'} disabled={saving||exporting} onClick={exporterExcel}/></div>
-        <details className="lot-export-help"><summary>Comment exporter la fiche ?</summary><p>Le bouton PDF ouvre la fenêtre d’impression : choisissez « Enregistrer au format PDF ». Les exports restent provisoires tant que des vérifications manquent.</p></details>
+      <section
+        className="la-box la-check"
+        aria-labelledby="finaliser-titre"
+        data-tone={pending ? "amber" : "green"}
+      >
+        <div className="la-check-head">
+          <span className="la-icon">
+            <PageIcon name="taches" />
+          </span>
+          <h2 id="finaliser-titre">Finalisation du lot</h2>
+          <div className="la-progress">
+            <span>
+              {completed.length} / {donnees.fiche.verifications.length} vérifications terminées
+            </span>
+            <progress
+              aria-label="Vérifications terminées"
+              value={completed.length}
+              max={donnees.fiche.verifications.length}
+            />
+          </div>
+          <strong role="status">{pending ? "À compléter" : "Prêt à clôturer"}</strong>
+        </div>
+        {pending ? (
+          <>
+            <p>Les exports restent provisoires tant que des vérifications manquent.</p>
+            <ul className="lot-finalisation-tasks">
+              {donnees.fiche.verifications
+                .filter((v) => !v.fait)
+                .map((tache) => (
+                  <li key={tache.id}>
+                    <span>{tache.raison}</span>
+                    <button type="button" disabled={saving} onClick={() => ouvrirAction(tache)}>
+                      {tache.action === "validation"
+                        ? "Valider le calcul"
+                        : tache.action === "tarifs"
+                          ? "Figer les tarifs"
+                          : tache.action === "effectifs"
+                            ? "Vérifier les effectifs"
+                            : "Renseigner"}{" "}
+                      <PageIcon name="chevron" />
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </>
+        ) : (
+          <p>
+            Les charges, les recettes et les effectifs sont renseignés. La fiche complète est prête à être
+            exportée.
+          </p>
+        )}
+        <div className="la-help">
+          <details key={lot.id}>
+            <summary>
+              <PageIcon name="chevron" />
+              Voir les points vérifiés
+            </summary>
+            <ul>
+              {completed.map((v) => (
+                <li key={v.id}>
+                  <PageIcon name="valide" />
+                  {v.libelle}
+                </li>
+              ))}
+            </ul>
+          </details>
+          <details>
+            <summary>
+              <PageIcon name="chevron" />
+              Comment exporter la fiche ?
+            </summary>
+            <p>
+              Le bouton PDF ouvre la fenêtre d’impression. Choisissez « Enregistrer au format PDF ». Les
+              exports restent provisoires tant que des vérifications manquent.
+            </p>
+          </details>
+        </div>
       </section>
       <FicheClotureImpression fiche={donnees.fiche} />
-      <section id="tarifs-du-lot" className="history-panel lot-tariffs-status">
-        {tarifsFiges ? <p>✓ Tarifs figés le {new Date(tarifsFiges.date).toLocaleDateString("fr-FR")}{tarifsFiges.origine === "historique" ? " à partir des prix disponibles lors du gel" : " lors de l’archivage"}. Les changements de tarifs généraux ne modifient plus ce lot.</p>
-          : <><p>Les tarifs de ce lot ancien ne sont pas encore figés. Le gel conservera les prix actuels ; il ne reconstitue pas les prix d’origine.</p><button type="button" disabled={saving} onClick={figer}>Figer les tarifs actuels</button></>}
+      <section id="tarifs-du-lot" className="la-tariffs">
+        {tarifsFiges ? (
+          <>
+            <ActionIcon name="lock" />
+            <p>
+              Tarifs figés le{" "}
+              {new Date(tarifsFiges.date).toLocaleDateString("fr-FR", { timeZone: "America/Martinique" })}
+              {tarifsFiges.origine === "historique"
+                ? " à partir des prix disponibles lors du gel"
+                : " lors de l’archivage"}
+              . Les changements de tarifs généraux ne modifient plus ce lot.
+            </p>
+          </>
+        ) : (
+          <>
+            <PageIcon name="historique" />
+            <p>
+              Les tarifs de ce lot ancien ne sont pas encore figés. Le gel conservera les prix actuels sans
+              reconstituer les prix d’origine.
+            </p>
+            <button type="button" disabled={saving} onClick={figer}>
+              Figer les tarifs actuels
+            </button>
+          </>
+        )}
       </section>
-      <section className="lot-analysis-middle-grid">
-        <article className="history-panel history-charges">
-          <h2>Charges par lot</h2>
-          {donnees.aValider.length > 0 && <p className="history-charge-note"><StatutCharge statut="estime" /> {donnees.aValider.length} charge(s) à valider dans le détail économique.</p>}
-          {donnees.totalCharges > 0 ? <div><div className="history-charge-ring" style={{ background: `conic-gradient(${donnees.segments.join(", ")})` }}><span><small>{donnees.aValider.length ? "Total estimé" : "Total charges"}</small><strong>{formatMontant(donnees.totalCharges)}</strong></span></div><div className="history-charge-list">{donnees.repartition.map((charge, index) => <div key={charge.type}><i style={{ background: chargeColors[index % chargeColors.length] }} /><span>{charge.label}{donnees.aValider.some(type => type === charge.type) && <StatutCharge statut="estime" />}</span><b>{formatMontant(charge.montant)}</b><em>{((charge.montant / donnees.totalCharges) * 100).toFixed(0)}%</em></div>)}</div></div> : <p className="history-empty">Aucune charge enregistrée.</p>}
-          {coutAliment !== null && <p className="lot-analysis-feed-note">Montant TTC, TVA de 2,10 % incluse.</p>}
-        </article>
-        <article id="detail-economique" className="history-panel lot-analysis-economy">
-          <h2>Détail économique</h2>
-          {donnees.aValider.length > 0 && <p className="lot-analysis-feed-note">Les totaux incluent les charges proposées à valider avec ✓. Le crayon permet de corriger le montant TTC.</p>}
-          <div className="lot-analysis-economic-columns">
-            <div><h3>Produits</h3><p><span>Vente des volailles</span><b>{formatMontant(donnees.chiffreAffaires)}</b></p><strong>Total produits <b>{formatMontant(donnees.chiffreAffaires)}</b></strong></div>
-            <div><h3>Charges</h3>{donnees.repartition.filter((charge) => charge.type !== "ramassage" && charge.type !== "livraison").map((charge) => <p key={charge.type}><span>{charge.label}</span><b>{formatMontant(charge.montant)}</b></p>)}
-              {(["ramassage", "livraison"] as const).map((type) => {
-                const enregistrees = charges.filter((charge) => charge.type_charge === type);
-                const detail = type === "ramassage"
-                  ? `${formatNombre(donnees.quantiteLivree)} sujets × ${formatNombre(Number(tarifs.poultry_collection_price_ht), 4)} € HT + TVA ${formatNombre(Number(tarifs.poultry_collection_vat), 1)} %`
-                  : `${lot.livraisons.length} livraison(s) × ${formatMontant(Number(tarifs.poultry_transport_price_ht))} HT + TVA ${formatNombre(Number(tarifs.poultry_transport_vat), 1)} %`;
-                return <div key={type} id={`validation-${type}`} className="lot-finalisation-validation">{enregistrees.length ? enregistrees.map((charge) => <ChargeValider key={`${lot.id}-${charge.id}`} label={chargeLabels[type]}
-                  montant={charge.montant} enregistree detail={detail} disabled={saving}
-                  onSave={(montant) => enregistrerCharge(type, montant, charge.id)} />)
-                  : lot.livraisons.length > 0 ? <ChargeValider key={`${lot.id}-${type}`} label={chargeLabels[type]}
-                    montant={donnees.propositions[type]} enregistree={false} detail={detail} disabled={saving}
-                    onSave={(montant) => enregistrerCharge(type, montant)} /> : null}</div>;
-              })}
-              <strong>{donnees.aValider.length ? "Total estimé" : "Total charges"} <b>{formatMontant(donnees.totalCharges)}</b></strong></div>
-          </div>
-          <div className="lot-analysis-margin"><span>{donnees.aValider.length ? "Marge nette estimée" : "Marge nette"} <b>{formatMontant(donnees.resultat)}</b></span><span>Taux de marge <b>{donnees.tauxMarge.toFixed(1)} %</b></span></div>
-        </article>
+      <section className="la-box la-economy">
+        <header>
+          <h2>Bilan économique</h2>
+          <dl>
+            <div>
+              <dt>Total produits</dt>
+              <dd>{formatMontant(donnees.chiffreAffaires)}</dd>
+            </div>
+            <div>
+              <dt>Total charges{estimated ? " estimées" : ""}</dt>
+              <dd>{formatMontant(donnees.totalCharges)}</dd>
+            </div>
+            <div>
+              <dt>{marginLabel}</dt>
+              <dd data-sign={sign}>{formatMontant(donnees.resultat)}</dd>
+            </div>
+          </dl>
+        </header>
+        <div className="la-grid">
+          <article id="detail-economique">
+            <h3>Détail économique</h3>
+            {estimated && (
+              <p className="la-note">
+                Les totaux incluent les charges proposées. Validez-les avec la coche ou corrigez le montant
+                TTC avec le crayon.
+              </p>
+            )}
+            <table aria-label="Détail économique">
+              <tbody>
+                <tr>
+                  <th scope="row">Vente des volailles</th>
+                  <td>{formatMontant(donnees.chiffreAffaires)}</td>
+                </tr>
+                <tr className="la-total">
+                  <th scope="row">Total produits</th>
+                  <td>{formatMontant(donnees.chiffreAffaires)}</td>
+                </tr>
+                {donnees.repartition
+                  .filter((c) => c.type !== "ramassage" && c.type !== "livraison")
+                  .map((c) => (
+                    <tr key={c.type}>
+                      <th scope="row">{c.label}</th>
+                      <td>{formatMontant(c.montant)}</td>
+                    </tr>
+                  ))}
+                {(["ramassage", "livraison"] as const).map((type) => {
+                  const enregistrees = charges.filter((charge) => charge.type_charge === type);
+                  const detail =
+                    type === "ramassage"
+                      ? `${formatNombre(donnees.quantiteLivree)} sujets × ${formatNombre(Number(tarifs.poultry_collection_price_ht), 4)} € HT + TVA ${formatNombre(Number(tarifs.poultry_collection_vat), 1)} %`
+                      : `${lot.livraisons.length} livraison(s) × ${formatMontant(Number(tarifs.poultry_transport_price_ht))} HT + TVA ${formatNombre(Number(tarifs.poultry_transport_vat), 1)} %`;
+                  if (!enregistrees.length && !lot.livraisons.length) return null;
+                  return (
+                    <tr key={type} id={`validation-${type}`} className="lot-finalisation-validation">
+                      <td colSpan={2}>
+                        {enregistrees.length ? (
+                          enregistrees.map((charge) => (
+                            <ChargeValider
+                              key={`${lot.id}-${charge.id}`}
+                              label={chargeLabels[type]}
+                              montant={charge.montant}
+                              enregistree
+                              detail={detail}
+                              disabled={saving}
+                              onSave={(montant) => enregistrerCharge(type, montant, charge.id)}
+                            />
+                          ))
+                        ) : lot.livraisons.length > 0 ? (
+                          <ChargeValider
+                            key={`${lot.id}-${type}`}
+                            label={chargeLabels[type]}
+                            montant={donnees.propositions[type]}
+                            enregistree={false}
+                            detail={detail}
+                            disabled={saving}
+                            onSave={(montant) => enregistrerCharge(type, montant)}
+                          />
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr className="la-total">
+                  <th scope="row">Total charges{estimated ? " estimées" : ""}</th>
+                  <td>{formatMontant(donnees.totalCharges)}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">{marginLabel}</th>
+                  <td data-sign={sign}>{formatMontant(donnees.resultat)}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Taux de marge</th>
+                  <td data-sign={sign}>{formatNombre(donnees.tauxMarge, 1)} %</td>
+                </tr>
+              </tfoot>
+            </table>
+          </article>
+          <article className="la-breakdown">
+            <h3>Répartition des charges</h3>
+            {estimated && (
+              <p className="la-note">
+                <StatutCharge statut="estime" /> {donnees.aValider.length} charge(s) à valider dans le détail
+                économique.
+              </p>
+            )}
+            {donnees.totalCharges > 0 ? (
+              <>
+                <div
+                  className="la-ring"
+                  style={{ background: `conic-gradient(${donnees.segments.join(", ")})` }}
+                >
+                  <span>
+                    Total charges<strong>{formatMontant(donnees.totalCharges)}</strong>
+                  </span>
+                </div>
+                <ul>
+                  {donnees.repartition.map((charge, index) => (
+                    <li key={charge.type}>
+                      <i style={{ background: chargeColor(charge.type, index) }} />
+                      <span>
+                        {charge.label}
+                        {donnees.aValider.some((type) => type === charge.type) && (
+                          <StatutCharge statut="estime" />
+                        )}
+                      </span>
+                      <b>{formatMontant(charge.montant)}</b>
+                      <span>{((charge.montant / donnees.totalCharges) * 100).toFixed(0)} %</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="la-note">Aucune charge enregistrée.</p>
+            )}
+            {coutAliment !== null && (
+              <p className="la-note">
+                Montant TTC, TVA de {formatNombre((tarifsFiges?.tvaAliment ?? 0.021) * 100, 2)} % incluse.
+              </p>
+            )}
+          </article>
+        </div>
       </section>
+      <div className="la-grid la-production">
+        <section className="la-box la-performance">
+          <h2>Performances de production</h2>
+          <dl>
+            <div>
+              <dt>Âge à la livraison</dt>
+              <dd>{lot.age || 0} jours</dd>
+            </div>
+            <div>
+              <dt>Poids moyen à la livraison</dt>
+              <dd>{formatPoids(donnees.poidsMoyen)}</dd>
+            </div>
+            <div>
+              <dt>Taux de mortalité</dt>
+              <dd data-sign="red">{formatNombre(donnees.tauxMortalite, 1)} %</dd>
+            </div>
+            <div>
+              <dt>Quantité retenue</dt>
+              <dd>{formatNombre(lot.quantite_retenue || 0)}</dd>
+            </div>
+            <div>
+              <dt>Autoconsommation</dt>
+              <dd>{formatNombre(lot.autoconsommation || 0)}</dd>
+            </div>
+            <div>
+              <dt>Sujets restants</dt>
+              <dd>{formatNombre(lot.sujets_restants || 0)}</dd>
+            </div>
+          </dl>
+        </section>
 
-      <section className="history-panel lot-analysis-performance">
-        <h2>Performances de production</h2>
-        <dl>
-          <div><dt>Âge à la livraison</dt><dd>{lot.age || 0} jours</dd></div>
-          <div><dt>Poids moyen à la livraison</dt><dd>{formatPoids(donnees.poidsMoyen)}</dd></div>
-          <div><dt>Taux de mortalité</dt><dd>{formatNombre(donnees.tauxMortalite, 1)} %</dd></div>
-          <div><dt>Quantité retenue</dt><dd>{formatNombre(lot.quantite_retenue || 0)}</dd></div>
-          <div><dt>Autoconsommation</dt><dd>{formatNombre(lot.autoconsommation || 0)}</dd></div>
-          <div><dt>Sujets restants</dt><dd>{formatNombre(lot.sujets_restants || 0)}</dd></div>
-        </dl>
-      </section>
+        <section className="la-box la-points">
+          <h2>Points clés du lot</h2>
+          <p data-tone={sign}>
+            <PageIcon name={donnees.resultat > 0 ? "valide" : donnees.resultat < 0 ? "alerte" : "releve"} />
+            {marginLabel} {donnees.resultat > 0 ? "positive" : donnees.resultat < 0 ? "négative" : "nulle"}.
+          </p>
+          <p data-tone="blue">
+            <WeightIcon />
+            Poids moyen final · {formatPoids(donnees.poidsMoyen)}
+          </p>
+          <p data-tone="purple">
+            <PageIcon name="analyse" />
+            Part de l’aliment dans les charges ·{" "}
+            {donnees.totalCharges > 0
+              ? (
+                  ((donnees.repartition.find((c) => c.type === "aliment")?.montant || 0) /
+                    donnees.totalCharges) *
+                  100
+                ).toFixed(0)
+              : 0}{" "}
+            %
+          </p>
+          <p data-tone={highMortality ? "red" : "neutral"}>
+            <PageIcon name={highMortality ? "alerte" : "mortalite"} />
+            Mortalité · {formatNombre(donnees.tauxMortalite, 1)} %
+            {highMortality && ` · Seuil actuel de ${seuilMortalite} % dépassé`}
+          </p>
+        </section>
+      </div>
+      <details className="la-box la-history" data-tone="teal" key={`livraisons-${lot.id}`}>
+        <summary>
+          <span className="la-icon">
+            <PageIcon name="livraison" />
+          </span>
+          <strong>Historique des livraisons</strong>
+          <span>
+            {lot.livraisons.length} livraison{lot.livraisons.length > 1 ? "s" : ""} ·{" "}
+            {formatNombre(donnees.quantiteLivree)} sujets
+          </span>
+          <PageIcon name="chevron" />
+        </summary>
+        <div className="la-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Quantité</th>
+                <th>Poids total</th>
+                <th>Poids moyen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lot.livraisons.map((livraison) => (
+                <tr key={livraison.id}>
+                  <td>{formatDate(livraison.date)}</td>
+                  <td>{livraison.quantite}</td>
+                  <td>{livraison.poids.toFixed(2)} kg</td>
+                  <td>
+                    {livraison.quantite > 0 ? (livraison.poids / livraison.quantite).toFixed(2) : "0.00"} kg
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                <td>{donnees.quantiteLivree}</td>
+                <td>{donnees.totalPoids.toFixed(2)} kg</td>
+                <td>{formatPoids(donnees.poidsMoyen)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </details>
+      <details className="la-box la-history" data-tone="red" key={`mortalites-${lot.id}`}>
+        <summary>
+          <span className="la-icon">
+            <PageIcon name="mortalite" />
+          </span>
+          <strong>Historique des mortalités</strong>
+          <span>
+            {lot.mortalites.length} saisie{lot.mortalites.length > 1 ? "s" : ""} ·{" "}
+            {formatNombre(lot.nb_morts || 0)} sujets perdus
+          </span>
+          <PageIcon name="chevron" />
+        </summary>
+        <div className="la-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Nombre</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lot.mortalites.map((mortalite) => (
+                <tr key={mortalite.id}>
+                  <td>{formatDate(mortalite.date)}</td>
+                  <td>{mortalite.nombre}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total</td>
+                <td>{lot.nb_morts || 0}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </details>
 
-      <section className="lot-analysis-bottom-grid">
-        <article className="history-panel lot-history-details"><details key={`livraisons-${lot.id}`}><summary><strong>Historique des livraisons</strong><span>{lot.livraisons.length} livraison(s) · {formatNombre(donnees.quantiteLivree)} sujets</span></summary><div className="lot-analysis-table-wrap"><table className="lot-analysis-table"><thead><tr><th>Date</th><th>Quantité</th><th>Poids total</th><th>Poids moyen</th></tr></thead><tbody>{lot.livraisons.map((livraison) => <tr key={livraison.id}><td>{formatDate(livraison.date)}</td><td>{livraison.quantite}</td><td>{livraison.poids.toFixed(2)} kg</td><td>{livraison.quantite > 0 ? (livraison.poids / livraison.quantite).toFixed(2) : "0.00"} kg</td></tr>)}</tbody><tfoot><tr><td>Total</td><td>{donnees.quantiteLivree}</td><td>{donnees.totalPoids.toFixed(2)} kg</td><td>{donnees.poidsMoyen.toFixed(2)} kg</td></tr></tfoot></table></div></details></article>
-        <article className="history-panel lot-history-details"><details key={`mortalites-${lot.id}`}><summary><strong>Historique des mortalités</strong><span>{lot.mortalites.length} saisie(s) · {formatNombre(lot.nb_morts || 0)} sujets</span></summary><div className="lot-analysis-table-wrap"><table className="lot-analysis-table"><thead><tr><th>Date</th><th>Nombre</th></tr></thead><tbody>{lot.mortalites.map((mortalite) => <tr key={mortalite.id}><td>{formatDate(mortalite.date)}</td><td>{mortalite.nombre}</td></tr>)}</tbody><tfoot><tr><td>Total</td><td>{lot.nb_morts || 0}</td></tr></tfoot></table></div></details></article>
-        <article className="history-panel lot-analysis-keypoints"><h2>Points clés</h2><p>✓ Poids moyen final : {donnees.poidsMoyen.toFixed(2)} kg.</p><p>✓ {donnees.resultat >= 0 ? "Marge nette positive." : "Marge nette à améliorer."}</p><p>✓ Les charges alimentaires représentent {donnees.totalCharges > 0 ? ((donnees.repartition.find((charge) => charge.type === "aliment")?.montant || 0) / donnees.totalCharges * 100).toFixed(0) : 0}% des charges.</p><p>✓ Taux de mortalité : {donnees.tauxMortalite.toFixed(1)} %.</p></article>
-      </section>
-      {formulaire && <FinaliserLotModal key={`${lot.id}-${formulaire.id}`} lot={lot} tache={formulaire} saving={saving} erreur={erreurSaisie} onClose={()=>{if(!saving)setFormulaire(null);}} onSave={sauvegarderFinalisation} onAction={ouvrirAction}/>}
+      {formulaire && (
+        <FinaliserLotModal
+          key={`${lot.id}-${formulaire.id}`}
+          lot={lot}
+          tache={formulaire}
+          saving={saving}
+          erreur={erreurSaisie}
+          onClose={() => {
+            if (!saving) setFormulaire(null);
+          }}
+          onSave={sauvegarderFinalisation}
+          onAction={ouvrirAction}
+        />
+      )}
     </div>
   );
 }
 
-function HistoryMetric({ tone, icon, label, value, note }: { tone: string; icon: string; label: string; value: string; note: string }) {
-  return <article className="history-kpi"><span className={`history-kpi-icon history-kpi-${tone}`}>{icon}</span><div><small>{label}</small><strong>{value}</strong><em>{note}</em></div></article>;
+function WeightIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M7 9a7 7 0 0 1 10 0M12 13l3-4" />
+    </svg>
+  );
+}
+
+function HistoryMetric({
+  tone,
+  icon,
+  label,
+  value,
+  note,
+}: {
+  tone: string;
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  note: string;
+}) {
+  return (
+    <article className="la-box" data-tone={tone}>
+      <span className="la-icon">{icon}</span>
+      <div>
+        <small>{label}</small>
+        <strong>{value}</strong>
+        <span>{note}</span>
+      </div>
+    </article>
+  );
 }
 
 function formatDate(date: string) {

@@ -1,8 +1,7 @@
-import { PageIcon } from './PageHeader';
-import {ongletsAquaponie,ongletAquaponie} from '../aquaponie/navigationAquaponie';
+import { PageIcon, type PageIconName } from "./PageHeader";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import type { FC, ReactNode } from "react";
+import type { FC } from "react";
 import chickenLogo from "../assets/chicken.svg";
 import { supabase } from "../supabaseClient";
 import useBodyScrollLock from "./useBodyScrollLock";
@@ -17,70 +16,129 @@ type HeaderProps = {
 type NavigationItem = {
   to: string;
   label: string;
-  icon: ReactNode;
+  icon: PageIconName;
   end?: boolean;
 };
 
+const general: NavigationItem[] = [
+  { to: "/", label: "Accueil", icon: "accueil", end: true },
+  { to: "/planning", label: "Planning", icon: "calendrier" },
+  { to: "/sauvegardes", label: "Sauvegardes", icon: "sauvegarde" },
+  { to: "/parametres", label: "Paramètres", icon: "reglages" },
+  { to: "/journal", label: "Journal des modifications", icon: "historique" },
+];
 const production: NavigationItem[] = [
-  { to: "/cultures", label: "Cultures", icon: <PageIcon name="plante" /> },
-  { to: "/ovins", label: "Ovins", icon: <PageIcon name="ovins" /> },
+  { to: "/volailles", label: "Volailles", icon: "volaille" },
+  { to: "/aquaponie", label: "Aquaponie", icon: "poisson" },
+  { to: "/ovins", label: "Ovins", icon: "ovins" },
+  { to: "/cultures", label: "Cultures", icon: "plante" },
 ];
 
-const estDansProductionVolailles = (pathname: string) =>
-  pathname === "/volailles" ||
-  pathname.startsWith("/volailles/sica") ||
-  pathname.startsWith("/volailles/vente-directe") ||
-  pathname.startsWith("/volailles/alimentation") ||
-  pathname.startsWith("/volailles/saisie-quotidienne") ||
-  pathname.startsWith("/volailles/historique") ||
-  pathname.startsWith("/volailles/analyse") ||
-  pathname.startsWith("/volailles/inventaire") ||
-  pathname.startsWith("/volailles/archives");
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(
+    () => window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+  return matches;
+}
+
+function lirePreference(key: string) {
+  try {
+    return localStorage.getItem(key) === "expanded";
+  } catch {
+    return false;
+  }
+}
 
 const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
   const location = useLocation();
-  const dansAquaponie=location.pathname==='/aquaponie';
-  const [aquaponieOpen,setAquaponieOpen]=useState(dansAquaponie);
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 1024px)').matches);
+  const isMobile = useMedia("(max-width: 760px)");
+  const tablet = useMedia("(max-width: 1024px)");
+  const key = tablet ? "ferme.sidebar.tablet" : "ferme.sidebar.desktop";
+  const [preferences, setPreferences] = useState(() => ({
+    "ferme.sidebar.tablet": lirePreference("ferme.sidebar.tablet"),
+    "ferme.sidebar.desktop": lirePreference("ferme.sidebar.desktop"),
+  }));
+  const compact = !isMobile && !preferences[key];
   const sidebarRef = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [volaillesOpen, setVolaillesOpen] = useState(
-    estDansProductionVolailles(location.pathname)
-  );
-
+  const [tip, setTip] = useState<{ text: string; top: number } | null>(null);
+  const hideTip = () => setTip(null);
+  const fermerMenu = () => {
+    setMenuOpen(false);
+    hideTip();
+  };
   useBodyScrollLock(menuOpen && isMobile);
-  useEffect(()=>{if(location.pathname==='/aquaponie')setAquaponieOpen(true);},[location.pathname,location.search]);
-
-  const fermerMenu = () => setMenuOpen(false);
-
   useEffect(() => {
-    if (estDansProductionVolailles(location.pathname)) {
-      setVolaillesOpen(true);
+    fermerMenu();
+  }, [location.key, isMobile, tablet]);
+  const toggle = () => {
+    hideTip();
+    setPreferences((prev) => ({ ...prev, [key]: compact }));
+    try {
+      localStorage.setItem(key, compact ? "expanded" : "compact");
+    } catch {
+      /* La préférence reste en mémoire pour la session. */
     }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 1024px)');
-    const changer = () => { setIsMobile(media.matches); if (!media.matches) setMenuOpen(false); };
-    media.addEventListener('change', changer);
-    return () => media.removeEventListener('change', changer);
-  }, []);
+  };
+  const tooltip = (text: string) => ({
+    "aria-label": text,
+    onMouseEnter: (e: React.MouseEvent<HTMLElement>) =>
+      showTip(e.currentTarget, text),
+    onMouseLeave: hideTip,
+    onFocus: (e: React.FocusEvent<HTMLElement>) =>
+      showTip(e.currentTarget, text),
+    onBlur: hideTip,
+  });
+  function showTip(el: HTMLElement, text: string) {
+    if (!compact) return;
+    const rect = el.getBoundingClientRect();
+    setTip({
+      text,
+      top: Math.max(
+        28,
+        Math.min(window.innerHeight - 28, rect.top + rect.height / 2),
+      ),
+    });
+  }
+  const role = userRole === "admin" ? "Administrateur" : "Utilisateur";
+  const avatar = userEmail.slice(0, 1).toUpperCase() || "U";
 
   useEffect(() => {
     if (!menuOpen || !isMobile) return;
     const precedent = document.activeElement as HTMLElement | null;
-    const focusables = () => Array.from(sidebarRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') || []);
+    const focusables = () =>
+      Array.from(
+        sidebarRef.current?.querySelectorAll<HTMLElement>(
+          "a[href], button:not([disabled])",
+        ) || [],
+      );
     focusables()[0]?.focus();
     const clavier = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
-      if (event.key === 'Tab') {
-        const elements = focusables(), premier = elements[0], dernier = elements.at(-1);
-        if (event.shiftKey && document.activeElement === premier) { event.preventDefault(); dernier?.focus(); }
-        else if (!event.shiftKey && document.activeElement === dernier) { event.preventDefault(); premier?.focus(); }
+      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Tab") {
+        const elements = focusables(),
+          premier = elements[0],
+          dernier = elements.at(-1);
+        if (event.shiftKey && document.activeElement === premier) {
+          event.preventDefault();
+          dernier?.focus();
+        } else if (!event.shiftKey && document.activeElement === dernier) {
+          event.preventDefault();
+          premier?.focus();
+        }
       }
     };
-    window.addEventListener('keydown', clavier);
-    return () => { window.removeEventListener('keydown', clavier); precedent?.focus(); };
+    window.addEventListener("keydown", clavier);
+    return () => {
+      window.removeEventListener("keydown", clavier);
+      precedent?.focus();
+    };
   }, [menuOpen, isMobile]);
 
   const liens = (items: NavigationItem[]) =>
@@ -90,12 +148,15 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
         to={item.to}
         end={item.end}
         onClick={fermerMenu}
+        {...tooltip(item.label)}
         className={({ isActive }) =>
           `app-nav-link${isActive ? " app-nav-link-active" : ""}`
         }
       >
-        <span className="app-nav-icon">{item.icon}</span>
-        <span>{item.label}</span>
+        <span className="app-nav-icon">
+          <PageIcon name={item.icon} />
+        </span>
+        {!compact && <span>{item.label}</span>}
       </NavLink>
     ));
 
@@ -127,211 +188,111 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
         />
       )}
 
-      <aside ref={sidebarRef} id="app-mobile-navigation" inert={isMobile && !menuOpen} aria-hidden={isMobile && !menuOpen ? true : undefined} className={`app-sidebar${menuOpen ? " app-sidebar-open" : ""}`}>
-        <button type="button" className="app-sidebar-close" aria-label="Fermer le menu" onClick={fermerMenu}><ActionIcon name="close" /></button>
+      <aside
+        ref={sidebarRef}
+        id="app-mobile-navigation"
+        role={isMobile ? "dialog" : undefined}
+        aria-modal={isMobile && menuOpen ? true : undefined}
+        aria-label="Menu de La Ferme de Bernard"
+        inert={isMobile && !menuOpen}
+        aria-hidden={isMobile && !menuOpen ? true : undefined}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") hideTip();
+        }}
+        className={`app-sidebar${menuOpen ? " app-sidebar-open" : ""}${compact ? " is-compact" : ""}`}
+      >
+        {isMobile && (
+          <button
+            type="button"
+            className="app-sidebar-close"
+            aria-label="Fermer le menu"
+            onClick={fermerMenu}
+          >
+            <ActionIcon name="close" />
+          </button>
+        )}
         <div className="app-brand">
           <div className="app-brand-mark">
-            <img src={chickenLogo} alt="" />
+            <img src={chickenLogo} alt={compact ? "La Ferme de Bernard" : ""} />
           </div>
-          <div>
-            <div className="app-brand-name">La Ferme<br />de Bernard</div>
-            <div className="app-brand-subtitle">Gestion agricole</div>
-          </div>
-        </div>
-
-        <nav className="app-navigation" aria-label="Navigation principale">
-          <NavLink
-            to="/"
-            end
-            onClick={fermerMenu}
-            className={({ isActive }) =>
-              `app-nav-link${isActive ? " app-nav-link-active" : ""}`
-            }
-          >
-            <span className="app-nav-icon"><PageIcon name="accueil" /></span>
-            <span>Accueil</span>
-          </NavLink>
-
-          <NavLink
-            to="/planning"
-            onClick={fermerMenu}
-            className={({ isActive }) =>
-              `app-nav-link${isActive ? " app-nav-link-active" : ""}`
-            }
-          >
-            <span className="app-nav-icon"><PageIcon name="calendrier" /></span>
-            <span>Planning</span>
-          </NavLink>
-
-          <NavLink
-            to="/sauvegardes"
-            onClick={fermerMenu}
-            className={({ isActive }) =>
-              `app-nav-link${isActive ? " app-nav-link-active" : ""}`
-            }
-          >
-            <span className="app-nav-icon"><PageIcon name="sauvegarde" /></span>
-            <span>Sauvegardes</span>
-          </NavLink>
-
-          <NavLink
-            to="/parametres"
-            onClick={fermerMenu}
-            className={({ isActive }) =>
-              `app-nav-link${isActive ? " app-nav-link-active" : ""}`
-            }
-          >
-            <span className="app-nav-icon"><PageIcon name="reglages" /></span>
-            <span>Paramètres</span>
-          </NavLink>
-
-          {userRole === "admin" && <NavLink to="/journal" onClick={fermerMenu} className={({isActive}) => `app-nav-link${isActive ? " app-nav-link-active" : ""}`}><span className="app-nav-icon"><PageIcon name="historique" /></span><span>Journal des modifications</span></NavLink>}
-          <div className="app-nav-section">Production</div>
-          <div className="app-nav-group">
-            <div
-              className={`app-nav-group-row${
-                estDansProductionVolailles(location.pathname)
-                  ? " app-nav-group-active"
-                  : ""
-              }`}
-            >
-              <NavLink
-                to="/volailles"
-                end
-                onClick={fermerMenu}
-                className="app-nav-parent-link"
-              >
-                <span className="app-nav-icon">
-                  <PageIcon name="volaille" />
-                </span>
-                <span>Volailles</span>
-              </NavLink>
-              <button
-                type="button"
-                className="app-nav-toggle"
-                onClick={() => setVolaillesOpen((open) => !open)}
-                aria-label={
-                  volaillesOpen
-                    ? "Replier le menu Volailles"
-                    : "Déplier le menu Volailles"
-                }
-                aria-expanded={volaillesOpen}
-              >
-                <PageIcon name="chevron" />
-              </button>
-            </div>
-
-            {volaillesOpen && (
-              <div className="app-nav-submenu">
-                <NavLink
-                  to="/volailles"
-                  end
-                  onClick={fermerMenu}
-                  className={({ isActive }) =>
-                    `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
-                  }
-                >
-                  <span aria-hidden="true" className="nav-dot" />
-                  Résumé
-                </NavLink>
-                <NavLink to="/volailles/saisie-quotidienne" onClick={fermerMenu} className={({ isActive }) => `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`}><span aria-hidden="true" className="nav-dot" />Saisie quotidienne</NavLink>
-                <NavLink
-                  to="/volailles/alimentation"
-                  onClick={fermerMenu}
-                  className={({ isActive }) =>
-                    `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
-                  }
-                >
-                  <span aria-hidden="true" className="nav-dot" />
-                  Alimentation
-                </NavLink>
-                <NavLink
-                  to="/volailles/sica"
-                  onClick={fermerMenu}
-                  className={({ isActive }) =>
-                    `app-nav-sublink${isActive || location.pathname.startsWith("/volailles/historique") ? " app-nav-sublink-active" : ""}`
-                  }
-                >
-                  <span aria-hidden="true" className="nav-dot" />
-                  Lots SICA Madras
-                </NavLink>
-
-                <NavLink
-                  to="/volailles/vente-directe"
-                  onClick={fermerMenu}
-                  className={({ isActive }) =>
-                    `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
-                  }
-                >
-                  <span aria-hidden="true" className="nav-dot" />
-                  Vente directe
-                </NavLink>
-
-                <NavLink
-                  to="/volailles/analyse"
-                  onClick={fermerMenu}
-                  className={({ isActive }) =>
-                    `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
-                  }
-                >
-                  <span aria-hidden="true" className="nav-dot" />
-                  Analyse
-                </NavLink>
-
-                <NavLink
-                  to="/volailles/inventaire"
-                  onClick={fermerMenu}
-                  className={({ isActive }) =>
-                    `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
-                  }
-                >
-                  <span aria-hidden="true" className="nav-dot" />
-                  Inventaire
-                </NavLink>
-
-                <NavLink
-                  to="/volailles/archives"
-                  onClick={fermerMenu}
-                  className={({ isActive }) =>
-                    `app-nav-sublink${isActive ? " app-nav-sublink-active" : ""}`
-                  }
-                >
-                  <span aria-hidden="true" className="nav-dot" />
-                  Archives
-                </NavLink>
+          {!compact && (
+            <div className="app-brand-copy">
+              <div className="app-brand-name">
+                La Ferme
+                <br />
+                de Bernard
               </div>
-            )}
-          </div>
-          <div className="app-nav-group">
-            <div className={`app-nav-group-row${dansAquaponie?' app-nav-group-active':''}`}>
-              <NavLink to="/aquaponie" onClick={fermerMenu} className="app-nav-parent-link"><span className="app-nav-icon"><PageIcon name="poisson" /></span><span>Aquaponie</span></NavLink>
-              <button type="button" className="app-nav-toggle" onClick={()=>setAquaponieOpen(o=>!o)} aria-label={aquaponieOpen?'Replier le menu Aquaponie':'Déplier le menu Aquaponie'} aria-expanded={aquaponieOpen} aria-controls="aquaponie-sidebar-submenu"><PageIcon name="chevron" /></button>
+              <div className="app-brand-subtitle">Gestion agricole</div>
             </div>
-            {aquaponieOpen&&<div className="app-nav-submenu" id="aquaponie-sidebar-submenu">{ongletsAquaponie.map(o=>{const actif=dansAquaponie&&ongletAquaponie(location.search)===o.id;return <NavLink key={o.id} to={o.id==='resume'?'/aquaponie':`/aquaponie?onglet=${o.id}`} onClick={fermerMenu} aria-current={actif?'page':false} className={`app-nav-sublink${actif?' app-nav-sublink-active':''}`}><span aria-hidden="true" className="nav-dot" />{o.label}</NavLink>;})}</div>}
-          </div>
+          )}
+          {!isMobile && (
+            <button
+              type="button"
+              className="sidebar-switch"
+              aria-expanded={!compact}
+              aria-controls="app-navigation"
+              {...tooltip(compact ? "Développer le menu" : "Rétracter le menu")}
+              onClick={toggle}
+            >
+              <ActionIcon name={compact ? "panelOpen" : "panelClose"} />
+            </button>
+          )}
+        </div>
+        <nav
+          id="app-navigation"
+          className="app-navigation"
+          aria-label="Navigation principale"
+          onScroll={hideTip}
+        >
+          {liens(
+            general.filter(
+              (item) => item.to !== "/journal" || userRole === "admin",
+            ),
+          )}
+          <div className="app-nav-section">{!compact && "Production"}</div>
           {liens(production)}
         </nav>
-
         <div className="app-user-panel">
-          <div className="app-user-avatar">
-            {userEmail.slice(0, 1).toUpperCase() || "U"}
-          </div>
-          <div className="app-user-copy">
-            <strong>{userEmail || "Utilisateur"}</strong>
-            <span>{userRole === "admin" ? "Administrateur" : "Utilisateur"}</span>
-          </div>
+          {compact ? (
+            <button
+              type="button"
+              className="app-user-avatar"
+              {...tooltip(`${userEmail || "Utilisateur"} · ${role}`)}
+              onClick={() => {
+                toggle();
+                sidebarRef.current
+                  ?.querySelector<HTMLButtonElement>(".sidebar-switch")
+                  ?.focus();
+              }}
+            >
+              {avatar}
+            </button>
+          ) : (
+            <>
+              <div className="app-user-avatar">{avatar}</div>
+              <div className="app-user-copy">
+                <strong>{userEmail || "Utilisateur"}</strong>
+                <span>{role}</span>
+              </div>
+            </>
+          )}
           <button
             type="button"
             className="app-logout-button"
             onClick={() => supabase.auth.signOut()}
-            title="Déconnexion"
+            {...tooltip("Déconnexion")}
+            title={compact ? undefined : "Déconnexion"}
           >
-            ↪
+            <ActionIcon name="logout" />
           </button>
         </div>
+        {compact && tip && (
+          <span role="tooltip" className="sidebar-tip" style={{ top: tip.top }}>
+            {tip.text}
+          </span>
+        )}
       </aside>
     </>
   );
 };
-
 export default Header;

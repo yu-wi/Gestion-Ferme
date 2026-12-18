@@ -1,3 +1,4 @@
+import "./Consommations.css";
 import { ActionIcon } from '../components/ActionButton';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
@@ -54,14 +55,15 @@ type FeedDeliveryLine = {
   sacs: string;
 };
 
-type ConsumptionFollowUpRow = {
-  lot: Lot;
-  date: string | null;
-  feedType: string | null;
-  sacs: number;
-  status: "renseigne" | "a_renseigner";
-  latestConsumption: Consommation | null;
-};
+const cleLot = (lot: Lot) => `${lot.source}:${lot.id}`;
+
+function Origine({ lot }: { lot: Lot }) {
+  return <span className="fc-origin" data-source={lot.source}>{lot.source === "sica" ? "SICA Madras" : "Vente directe"}</span>;
+}
+
+function Aliment({ name }: { name: string }) {
+  return <span className="fc-food" data-food={normaliserAliment(name)}>{name || "—"}</span>;
+}
 
 type StockRow = {
   feedType: string;
@@ -175,7 +177,7 @@ export default function DashboardFeed() {
   const [livraisonModalOpen, setLivraisonModalOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const onglet = searchParams.get('onglet') === 'stock' ? 'stock' : searchParams.get('onglet') === 'references' ? 'references' : 'consommations';
-  const onglets = [{ cle: 'consommations', label: 'Consommations', icone: 'recolte' }, { cle: 'stock', label: 'Stock et commandes', icone: 'stock' }, { cle: 'references', label: 'Références', icone: 'releve' }] as const;
+  const onglets = [{ cle: 'consommations', label: 'Consommations', icone: 'aliment' }, { cle: 'stock', label: 'Stock et commandes', icone: 'stock' }, { cle: 'references', label: 'Références', icone: 'releve' }] as const;
   const changerOnglet = (valeur: string) => {
     setSearchParams(ancien => { const suivant = new URLSearchParams(ancien); suivant.set('onglet', valeur); return suivant; });
   };
@@ -193,6 +195,7 @@ export default function DashboardFeed() {
   const [consumptionStatusFilter, setConsumptionStatusFilter] = useState<"tous" | "renseigne" | "a_renseigner">("tous");
   const [deliverySearch, setDeliverySearch] = useState("");
   const [deliveryFeedFilter, setDeliveryFeedFilter] = useState("tous");
+  const [coutOuvert, setCoutOuvert] = useState(false);
   const [selectedLotCostKey, setSelectedLotCostKey] = useState("");
 
   const [consommationLotId, setConsommationLotId] = useState("");
@@ -1115,57 +1118,38 @@ export default function DashboardFeed() {
       item.source_type === lot.source && (lot.source === "sica" ? item.lot_id === lot.id : item.direct_sale_lot_id === lot.id)).map(item => item.date)),
   })).filter(item => item.dates.length > 0);
 
-  const consommationDuJour = consommations
-    .filter((item) => item.date === aujourdHui())
-    .reduce((total, item) => total + item.quantite_kg, 0);
-  const consommationsDuSuivi = consommations.filter(
-    (item) => item.date === suiviConsommationDate
-  );
-  const consumptionFollowUp = lots
-    .map<ConsumptionFollowUpRow>((lot) => {
-      const lotConsumptions = consommationsDuSuivi.filter(
+  const consommationsDuSuivi = consommations.filter((item) => item.date === suiviConsommationDate);
+  const sacsJour = sacsEntiers(enSacs(consommationsDuSuivi.reduce((sum, item) => sum + item.quantite_kg, 0)));
+  const totalSacsLot = lotFeedCostRows.reduce((total, row) => total + row.sacs, 0);
+
+  // Un enregistrement à zéro compte comme une saisie, comme dans les rappels.
+  const journee = lots
+    .map((lot) => {
+      const entries = consommationsDuSuivi.filter(
         (item) =>
           item.source_type === lot.source &&
-          (lot.source === "vente_directe"
-            ? item.direct_sale_lot_id === lot.id
-            : item.lot_id === lot.id)
+          (lot.source === "vente_directe" ? item.direct_sale_lot_id === lot.id : item.lot_id === lot.id),
       );
-      const sacs = lotConsumptions.reduce(
-        (total, item) => total + enSacs(item.quantite_kg),
-        0
-      );
-      const latest = lotConsumptions[0];
-      return {
-        lot,
-        date: latest?.date || null,
-        feedType: latest?.feed_type || null,
-        sacs,
-        status: sacs > 0 ? "renseigne" : "a_renseigner",
-        latestConsumption: latest || null,
-      };
+      return { lot, entries, status: entries.length ? "renseigne" : "a_renseigner" };
     })
-    .filter((row) => {
-      const matchSearch = row.lot.nom
-        .toLowerCase()
-        .includes(consumptionSearch.toLowerCase());
-      const matchSource =
-        consumptionSourceFilter === "tous" ||
-        row.lot.source === consumptionSourceFilter;
-      const matchStatus =
-        consumptionStatusFilter === "tous" ||
-        row.status === consumptionStatusFilter;
-      return matchSearch && matchSource && matchStatus;
-    });
-  const lotsRenseignesSuivi = lots.filter((lot) =>
-    consommationsDuSuivi.some(
-      (item) =>
-        item.source_type === lot.source &&
-        (lot.source === "vente_directe"
-          ? item.direct_sale_lot_id === lot.id
-          : item.lot_id === lot.id)
-    )
-  ).length;
-  const lotsARenseigner = Math.max(0, lots.length - lotsRenseignesSuivi);
+    .filter(
+      ({ lot, entries }) => entries.length || !lot.date_arrivee || lot.date_arrivee <= suiviConsommationDate,
+    );
+  const lotsRenseignesSuivi = journee.filter((row) => row.entries.length).length;
+  const lotsARenseigner = journee.length - lotsRenseignesSuivi;
+  const progression = journee.length ? Math.round((lotsRenseignesSuivi * 100) / journee.length) : 0;
+  const consumptionFollowUp = journee.filter(
+    ({ lot, status }) =>
+      lot.nom.toLowerCase().includes(consumptionSearch.toLowerCase()) &&
+      (consumptionSourceFilter === "tous" || lot.source === consumptionSourceFilter) &&
+      (consumptionStatusFilter === "tous" || status === consumptionStatusFilter),
+  );
+  const ouvrirSaisie = (lot?: Lot, date = suiviConsommationDate) => {
+    annulerModificationConsommation();
+    if (lot) setConsommationLotId(cleLot(lot));
+    setConsommationDate(date);
+    setConsommationModalOpen(true);
+  };
   const suiviEstAujourdhui = suiviConsommationDate >= aujourdHui();
   const changerDateSuivi = (jours: number) => {
     setSuiviConsommationDate((date) => {
@@ -1205,17 +1189,18 @@ export default function DashboardFeed() {
   return (
     <div className="feed-page">
       <PageHeader
-        icon="recolte"
+        icon="aliment"
         title="Suivi de l’alimentation"
         subtitle="Consommations quotidiennes, stock disponible et besoins sur 7 jours."
       >
         {onglet === "consommations" && (
           <>
-            <Link className="page-secondary" to="/volailles/saisie-quotidienne">
+            <Link className="page-secondary fc-daily" to="/volailles/saisie-quotidienne">
               <ActionIcon name="edit" /> Saisie quotidienne
             </Link>
             <button
               type="button"
+              className="page-primary"
               onClick={() => {
                 annulerModificationConsommation()
                 setConsommationModalOpen(true)
@@ -1261,129 +1246,361 @@ export default function DashboardFeed() {
           event.preventDefault(); changerOnglet(onglets[cible].cle); document.getElementById(`feed-tab-${onglets[cible].cle}`)?.focus();
         }}><PageIcon name={item.icone} /> {item.label}</button>)}
       </div>
-      {onglet === 'consommations' && <div id="feed-panel-consommations" className="feed-tab-panel" role="tabpanel" aria-labelledby="feed-tab-consommations">
-        <p className="feed-tab-intro">{sacsEntiers(enSacs(consommationDuJour))} sacs consommés aujourd’hui · Renseignez plusieurs lots depuis la saisie quotidienne ou corrigez une saisie ci-dessous.</p>
-        <section className="feed-panel feed-tracking-panel">
-          <div className="feed-tracking-heading">
-            <div><span className="feed-tracking-icon"><PageIcon name="releve" /></span><div><h2>Suivi des consommations d’aliment</h2><p>Saisie des consommations par lot pour le {formatDate(suiviConsommationDate)}.</p></div></div>
-            <button type="button" onClick={() => { annulerModificationConsommation(); setConsommationDate(suiviConsommationDate); setConsommationModalOpen(true); }}>⊕ Enregistrer</button>
-          </div>
-          {rappelsConsommation.length > 0 && <details className="feed-missing-reminders">
-            <summary>{rappelsConsommation.length} lot(s) avec des jours sans saisie sur les 7 derniers jours terminés</summary>
-            <p>Ce rappel signale des saisies absentes, pas une absence réelle d’alimentation. La journée en cours et les dates avant l’arrivée du lot sont exclues.</p>
-            <ul>{rappelsConsommation.map(({lot, dates}) => <li key={`${lot.source}:${lot.id}`}>
-              <span>Lot {lot.nom} · {lot.source === "sica" ? "SICA" : "Vente directe"} · {dates.length} jour(s) sans saisie</span>
-              <button type="button" onClick={() => { annulerModificationConsommation(); setConsommationLotId(`${lot.source}:${lot.id}`); setConsommationDate(dates[0]); setConsommationModalOpen(true); }}>Renseigner le {formatDate(dates[0])}</button>
-            </li>)}</ul>
-          </details>}
-          <div className="feed-tracking-kpis">
-            <FeedMiniKpi tone="red" label="Lots à renseigner" value={String(lotsARenseigner)} note={`sur ${lots.length}`} icon="!" />
-            <FeedMiniKpi tone="green" label="Renseignés ce jour" value={String(lotsRenseignesSuivi)} note={`sur ${lots.length}`} icon="✓" />
-            <article className="feed-mini-kpi feed-date-kpi">
-              <div>
-                <small>Dernière saisie</small>
-                <strong>{formatDate(suiviConsommationDate)}</strong>
-                <em>Données affichées</em>
-              </div>
-              <div className="feed-date-kpi-actions" aria-label="Changer la journée affichée">
-                <button type="button" onClick={() => changerDateSuivi(-1)} title="Jour précédent">‹</button>
-                <button type="button" onClick={() => changerDateSuivi(1)} disabled={suiviEstAujourdhui} title="Jour suivant">›</button>
-              </div>
-            </article>
-          </div>
-          <div className="feed-tracking-filters">
-            <input type="search" value={consumptionSearch} onChange={(event) => setConsumptionSearch(event.target.value)} placeholder="Rechercher un lot..." />
-            <select value={consumptionSourceFilter} onChange={(event) => setConsumptionSourceFilter(event.target.value as "tous" | "sica" | "vente_directe")}>
-              <option value="tous">Toutes origines</option>
-              <option value="sica">SICA Madras</option>
-              <option value="vente_directe">Vente directe</option>
-            </select>
-            <select value={consumptionStatusFilter} onChange={(event) => setConsumptionStatusFilter(event.target.value as "tous" | "renseigne" | "a_renseigner")}>
-              <option value="tous">Tous statuts</option>
-              <option value="renseigne">Renseigné</option>
-              <option value="a_renseigner">À renseigner</option>
-            </select>
-          </div>
-          <div className="feed-tracking-table-wrap">
-            <table className="feed-tracking-table">
-              <thead><tr><th>Lot</th><th>Origine</th><th>Consommation</th><th>Statut</th><th>Action</th></tr></thead>
-              <tbody>
-                {consumptionFollowUp.map((row) => (
-                  <tr key={`${row.lot.source}-${row.lot.id}`}>
-                    <td><strong>{row.lot.nom}</strong></td>
-                    <td>{row.lot.source === "vente_directe" ? "Vente directe" : "SICA"}</td>
-                    <td>{row.sacs > 0 ? `${sacsEntiers(row.sacs)} sac${sacsEntiers(row.sacs) > 1 ? "s" : ""}` : "–"}</td>
-                    <td><span className={`feed-status feed-status-${row.status}`}>{row.status === "renseigne" ? "✓ Renseigné" : "! À renseigner"}</span></td>
-                    <td><button type="button" title={row.latestConsumption ? "Modifier la consommation" : "Saisir une consommation"} onClick={() => { if (row.latestConsumption) { modifierConsommation(row.latestConsumption); } else { annulerModificationConsommation(); setConsommationLotId(`${row.lot.source}:${row.lot.id}`); setConsommationDate(suiviConsommationDate); setConsommationModalOpen(true); } }}>✎</button></td>
-                  </tr>
-                ))}
-                {!consumptionFollowUp.length && <tr><td colSpan={5}><div className="feed-empty">Aucun lot ne correspond aux filtres.</div></td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <div className="feed-tracking-legend"><span><i className="feed-dot-green" /> Renseigné</span><span><i className="feed-dot-red" /> À renseigner</span></div>
-          {consommations.length > 0 && <button type="button" className="feed-view-all" onClick={() => setHistoryModal("consommations")}>Voir toutes les consommations →</button>}
-        </section>
+      {onglet === "consommations" && (
+        <div
+          id="feed-panel-consommations"
+          className="feed-tab-panel feed-daily-dashboard"
+          role="tabpanel"
+          aria-labelledby="feed-tab-consommations"
+        >
+          <section className="fc-metrics" aria-label="Suivi quotidien" aria-live="polite">
+            <div>
+              <span className="fc-icon">
+                <PageIcon name="aliment" />
+              </span>
+              <span>
+                Consommation du jour
+                <strong>
+                  {formatNombre(sacsJour)} sac{sacsJour > 1 ? "s" : ""}
+                </strong>
+              </span>
+            </div>
+            <div className="fc-done">
+              <span className="fc-icon">
+                <PageIcon name="valide" />
+              </span>
+              <span>
+                Lots renseignés
+                <strong>
+                  {lotsRenseignesSuivi} <small>/ {journee.length}</small>
+                </strong>
+              </span>
+            </div>
+            <div className="fc-todo">
+              <span className="fc-icon">
+                <PageIcon name="alerte" />
+              </span>
+              <span>
+                Lots à renseigner<strong>{lotsARenseigner}</strong>
+              </span>
+            </div>
+            <div className="fc-progress">
+              <span>Progression des saisies</span>
+              <strong>{progression} %</strong>
+              <progress max={100} value={progression} aria-label="Progression des saisies" />
+            </div>
+          </section>
 
-        <details className="feed-cost-details"><summary>Consulter la charge d’aliment par lot (HT)</summary>
-      <section className="feed-panel feed-lot-cost-panel">
-        <div className="feed-panel-heading">
-          <div>
-            <h2>Charge d’aliment par lot</h2>
-            <p>Estimation aux prix HT actuels des références alimentaires, par type d’aliment.</p>
-          </div>
-          <select value={selectedLotCostKey} onChange={(event) => setSelectedLotCostKey(event.target.value)}>
-            <option value="">Choisir un lot</option>
-            {lots.map((lot) => (
-              <option key={`${lot.source}:${lot.id}`} value={`${lot.source}:${lot.id}`}>
-                {lot.source === "vente_directe" ? "Vente directe" : "SICA"} · {lot.nom}
-              </option>
-            ))}
-          </select>
-        </div>
-        {selectedLotCost ? (
-          <div className="feed-table-wrap">
-            <table className="feed-table feed-lot-cost-table">
+          {!!rappelsConsommation.length && (
+            <details className="fc-missing">
+              <summary>
+                <PageIcon name="alerte" />
+                <span>
+                  <b>
+                    {rappelsConsommation.length} lot{rappelsConsommation.length > 1 ? "s" : ""}
+                  </b>{" "}
+                  avec des jours sans saisie sur les 7 derniers jours terminés
+                </span>
+                <span className="fc-toggle">
+                  <span>Voir le détail</span>
+                  <span>Masquer</span>
+                  <PageIcon name="chevron" />
+                </span>
+              </summary>
+              <p>
+                Les jours indiqués correspondent aux saisies absentes depuis l’arrivée du lot. Sélectionnez
+                une date pour la renseigner.
+              </p>
+              <table aria-label="Jours sans saisie">
+                <thead>
+                  <tr>
+                    <th>Lot</th>
+                    <th>Origine</th>
+                    <th>Jours manquants</th>
+                    <th>Dates à renseigner</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rappelsConsommation.map(({ lot, dates }) => (
+                    <tr key={cleLot(lot)}>
+                      <th scope="row">{lot.nom}</th>
+                      <td>
+                        <Origine lot={lot} />
+                      </td>
+                      <td>{dates.length} j</td>
+                      <td>
+                        {dates.map((date) => (
+                          <button
+                            type="button"
+                            key={date}
+                            aria-label={`Saisir le ${formatDate(date)} pour le lot ${lot.nom}`}
+                            onClick={() => ouvrirSaisie(lot, date)}
+                          >
+                            {formatDate(date)}
+                          </button>
+                        ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          )}
+
+          <section className="fc-panel">
+            <header>
+              <h2>Consommations par lot</h2>
+              <div className="fc-date">
+                <button type="button" aria-label="Jour précédent" onClick={() => changerDateSuivi(-1)}>
+                  <PageIcon name="chevron" />
+                </button>
+                <label className="fc-calendar">
+                  <PageIcon name="calendrier" />
+                  <span>{formatDate(suiviConsommationDate)}</span>
+                  <input
+                    type="date"
+                    aria-label="Date des consommations"
+                    value={suiviConsommationDate}
+                    max={aujourdHui()}
+                    onChange={(event) => {
+                      const date = event.currentTarget.value;
+                      if (date && event.currentTarget.validity.valid && date <= aujourdHui())
+                        setSuiviConsommationDate(date);
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-label="Jour suivant"
+                  onClick={() => changerDateSuivi(1)}
+                  disabled={suiviEstAujourdhui}
+                >
+                  <PageIcon name="chevron" />
+                </button>
+                <button type="button" onClick={() => setSuiviConsommationDate(aujourdHui())}>
+                  Aujourd’hui
+                </button>
+              </div>
+            </header>
+            <div className="fc-filters">
+              <input
+                aria-label="Rechercher un lot"
+                type="search"
+                value={consumptionSearch}
+                onChange={(event) => setConsumptionSearch(event.target.value)}
+                placeholder="Rechercher un lot..."
+              />
+              <select
+                aria-label="Origine"
+                value={consumptionSourceFilter}
+                onChange={(event) =>
+                  setConsumptionSourceFilter(event.target.value as "tous" | "sica" | "vente_directe")
+                }
+              >
+                <option value="tous">Toutes origines</option>
+                <option value="sica">SICA Madras</option>
+                <option value="vente_directe">Vente directe</option>
+              </select>
+              <select
+                aria-label="Statut"
+                value={consumptionStatusFilter}
+                onChange={(event) =>
+                  setConsumptionStatusFilter(event.target.value as "tous" | "renseigne" | "a_renseigner")
+                }
+              >
+                <option value="tous">Tous statuts</option>
+                <option value="renseigne">Renseignés</option>
+                <option value="a_renseigner">À renseigner</option>
+              </select>
+              <span aria-live="polite">
+                {consumptionFollowUp.length} lot{consumptionFollowUp.length > 1 ? "s" : ""}
+              </span>
+              <button type="button" className="fc-save" onClick={() => ouvrirSaisie()}>
+                <ActionIcon name="add" />
+                Enregistrer
+              </button>
+            </div>
+            <table className="fc-lots" aria-label="Consommations par lot">
               <thead>
                 <tr>
-                  <th>Aliment</th>
-                  <th>Sacs consommés</th>
-                  <th>Prix du sac HT</th>
-                  <th>Coût estimé HT</th>
+                  <th>Lot</th>
+                  <th>Origine</th>
+                  <th>Type d’aliment</th>
+                  <th className="fc-amount">Quantité (25 kg/sac)</th>
+                  <th>Statut</th>
+                  <th>Action</th>
                 </tr>
               </thead>
-              <tbody>
-                {lotFeedCostRows.map((row, index) => (
-                  <tr key={row.feedType}>
-                    <td><span className={`feed-type-icon feed-type-${index % 3}`}>{index % 3 === 0 ? "⌁" : index % 3 === 1 ? "◔" : "♧"}</span>{row.feedType}</td>
-                    <td>{formatNombre(row.sacs, 1)} sacs</td>
-                    <td>{formatMontant(row.prixSac)}</td>
-                    <td className="feed-cost-value">{formatMontant(row.cout)}</td>
-                  </tr>
-                ))}
-                {!lotFeedCostRows.length && (
-                  <tr><td colSpan={4}><div className="feed-empty">Aucune consommation enregistrée pour ce lot.</div></td></tr>
-                )}
-              </tbody>
-              {!!lotFeedCostRows.length && (
-                <tfoot>
+              {consumptionFollowUp.map(({ lot, entries }) => {
+                const done = entries.length > 0;
+                const lines = done ? entries : [null];
+                return (
+                  <tbody key={cleLot(lot)}>
+                    {lines.map((item, index) => (
+                      <tr key={item?.id ?? "vide"}>
+                        {index === 0 && (
+                          <>
+                            <th scope="rowgroup" rowSpan={lines.length}>
+                              {lot.nom}
+                              {entries.length > 1 && (
+                                <small className="fc-subtotal">
+                                  {formatNombre(
+                                    sacsEntiers(
+                                      entries.reduce((sum, item) => sum + enSacs(item.quantite_kg), 0),
+                                    ),
+                                  )}{" "}
+                                  sacs
+                                </small>
+                              )}
+                            </th>
+                            <td rowSpan={lines.length}>
+                              <Origine lot={lot} />
+                            </td>
+                          </>
+                        )}
+                        <td className="fc-type">{item ? <Aliment name={item.feed_type} /> : "—"}</td>
+                        <td className="fc-amount">
+                          {item ? (
+                            <b>
+                              {formatNombre(sacsEntiers(enSacs(item.quantite_kg)))} sac
+                              {item.quantite_kg > POIDS_SAC_KG ? "s" : ""}
+                            </b>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        {index === 0 && (
+                          <td className="fc-state" rowSpan={lines.length}>
+                            <span className={done ? "fc-done" : "fc-todo"}>
+                              <PageIcon name={done ? "valide" : "alerte"} />
+                              {done ? "Renseigné" : "À renseigner"}
+                            </span>
+                          </td>
+                        )}
+                        <td className="fc-action">
+                          <button
+                            type="button"
+                            aria-label={`${item ? "Modifier" : "Saisir"} · ${lot.nom}${item ? " · " + item.feed_type : ""}`}
+                            onClick={() => (item ? modifierConsommation(item) : ouvrirSaisie(lot))}
+                          >
+                            <ActionIcon name={item ? "edit" : "add"} />
+                            {item ? "Modifier" : "Saisir"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                );
+              })}
+              {!consumptionFollowUp.length && (
+                <tbody>
                   <tr>
-                    <td>Total</td>
-                    <td>{formatNombre(lotFeedCostRows.reduce((total, row) => total + row.sacs, 0), 1)} sacs</td>
-                    <td>–</td>
-                    <td>{formatMontant(lotFeedCostTotal)}</td>
+                    <td className="fc-empty" colSpan={6}>
+                      Aucun lot ne correspond à cette date et aux filtres.
+                    </td>
                   </tr>
-                </tfoot>
+                </tbody>
               )}
             </table>
-          </div>
-        ) : (
-          <div className="feed-empty">Sélectionnez un lot pour afficher le récapitulatif.</div>
-        )}
-      </section>
+            {!!consommations.length && (
+              <button className="fc-history" type="button" onClick={() => setHistoryModal("consommations")}>
+                Voir toutes les consommations <PageIcon name="chevron" />
+              </button>
+            )}
+          </section>
 
-        </details>
-      </div>}
+          <section className="fc-panel fc-cost">
+            <header>
+              <button
+                type="button"
+                aria-expanded={coutOuvert}
+                aria-controls="fc-detail"
+                onClick={() => setCoutOuvert(!coutOuvert)}
+              >
+                <span className="fc-icon">
+                  <ActionIcon name="money" />
+                </span>
+                <span>
+                  <strong>Coût alimentaire par lot</strong>
+                  <small>Estimation aux prix HT actuels des références alimentaires.</small>
+                </span>
+                <PageIcon name="chevron" />
+              </button>
+              <select
+                aria-label="Lot pour le coût alimentaire"
+                value={selectedLotCostKey}
+                onChange={(event) => setSelectedLotCostKey(event.target.value)}
+              >
+                <option value="">Choisir un lot</option>
+                {lots.map((lot) => (
+                  <option key={`${lot.source}:${lot.id}`} value={`${lot.source}:${lot.id}`}>
+                    {lot.source === "vente_directe" ? "Vente directe" : "SICA"} · {lot.nom}
+                  </option>
+                ))}
+              </select>
+            </header>
+            <div id="fc-detail" hidden={!coutOuvert}>
+              {selectedLotCost ? (
+                <>
+                  <div className="fc-totals">
+                    <div>
+                      Sacs depuis le début du lot<strong>{formatNombre(totalSacsLot, 1)} sacs</strong>
+                    </div>
+                    <div>
+                      Coût total estimé HT<strong>{formatMontant(lotFeedCostTotal)}</strong>
+                    </div>
+                  </div>
+                  <table aria-label="Coût alimentaire par lot">
+                    <thead>
+                      <tr>
+                        <th>Aliment</th>
+                        <th>
+                          Sacs<span className="fc-long"> consommés</span>
+                        </th>
+                        <th>Prix du sac HT</th>
+                        <th>Coût estimé HT</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lotFeedCostRows.map((row) => (
+                        <tr key={row.feedType}>
+                          <th scope="row">
+                            <Aliment name={row.feedType} />
+                          </th>
+                          <td>{formatNombre(row.sacs, 1)}</td>
+                          <td>{formatMontant(row.prixSac)}</td>
+                          <td>
+                            <b>{formatMontant(row.cout)}</b>
+                          </td>
+                        </tr>
+                      ))}
+                      {!lotFeedCostRows.length && (
+                        <tr>
+                          <td colSpan={4} className="fc-empty">
+                            Aucune consommation enregistrée pour ce lot.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                    {!!lotFeedCostRows.length && (
+                      <tfoot>
+                        <tr>
+                          <th>Total</th>
+                          <td>{formatNombre(totalSacsLot, 1)}</td>
+                          <td>–</td>
+                          <td>{formatMontant(lotFeedCostTotal)}</td>
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                </>
+              ) : (
+                <p className="fc-empty">Sélectionnez un lot pour afficher le récapitulatif.</p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
       {onglet === 'stock' && <div id="feed-panel-stock" className="feed-tab-panel" role="tabpanel" aria-labelledby="feed-tab-stock">
       <section className="feed-kpis">
         <FeedKpi tone="green" icon="▣" label="Stock total" value={`${sacsEntiers(enSacs(stockTotal))} sacs`} note="Disponible en stock" />

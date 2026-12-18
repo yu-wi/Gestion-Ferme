@@ -1,0 +1,99 @@
+.ec-plot {
+  position: relative;
+  container-type: inline-size;
+  font-size: 12px;
+  color: #475569;
+  padding-top: 8px;
+}
+.ec-area {
+  height: 212px;
+  margin: 18px 32px 35px 64px;
+  position: relative;
+}
+.ec-area > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ec-area path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2;
+  fill: none;
+}
+.ec-grid {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #e2e8f0;
+}
+.ec-grid > * {
+  position: absolute;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+}
+.ec-grid span {
+  right: calc(100% + 6px);
+}
+.ec-grid b {
+  left: calc(100% + 6px);
+  color: #a25408;
+  font-weight: 500;
+}
+.ec-area .ec-dot {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: 22px;
+  width: 22px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.ec-dot:before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border: 1px solid white;
+  border-radius: 100%;
+  background: currentColor;
+}
+.ec-dot:is(:hover, :focus-visible):before {
+  box-shadow: 0 0 0 4px #2563eb30;
+}
+.ec-plot .ec-tick {
+  position: absolute;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+}
+.ec-tooltip {
+  position: absolute;
+  top: 8px;
+  white-space: pre-line;
+  pointer-events: none;
+  max-width: min(300px, 95%);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #fff;
+  background: #183247;
+  box-shadow: 0 4px 12px #0f172a24;
+  z-index: 3;
+}
+.ec-plot .ec-mean {
+  color: var(--ferme-planning);
+}
+@container (max-width:500px) {
+  .ec-tick:nth-last-child(2),
+  .ec-tick:nth-last-child(4) {
+    display: none;
+  }
+}
+@container (max-width:340px) {
+  .ec-tick:nth-last-child(3) {
+    display: none;
+  }
+}

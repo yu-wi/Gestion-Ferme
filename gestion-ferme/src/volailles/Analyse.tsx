@@ -1,3 +1,5 @@
+import EconomieSicaDashboard from './EconomieSicaDashboard';
+import type {LotEco} from './economieSica';
 import { ActionIcon } from '../components/ActionButton';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
@@ -93,13 +95,15 @@ export default function Analyse() {
   const source: SourceAnalyse = location.pathname.includes("vente-directe")
     ? "direct"
     : "sica";
+  const [annee,setAnnee]=useState("");
+  const [especeEco,setEspeceEco]=useState("");
+  const [invalides,setInvalides]=useState(new Set<string>());
+  const [propositions,setPropositions]=useState(new Map<string,number>());
   const [lotsSica, setLotsSica] = useState<LotAnalyse[]>([]);
   const [charges, setCharges] = useState<Charge[]>([]);
   const [lotsDirects, setLotsDirects] = useState<DirectLotAnalyse[]>([]);
   const [livraisonsDirectes, setLivraisonsDirectes] = useState<DirectDeliveryAnalyse[]>([]);
-  const [onglet, setOnglet] = useState<OngletAnalyse>(
-    searchParams.get("onglet") === "economie" ? "economie" : "production"
-  );
+  const onglet:OngletAnalyse = searchParams.get("onglet")==="economie"?"economie":"production";
   const [recherche, setRecherche] = useState("");
   const [lotFiltreId, setLotFiltreId] = useState("");
   const [especeDirecte, setEspeceDirecte] = useState<"" | EspeceDirecte>("");
@@ -117,6 +121,7 @@ export default function Analyse() {
     const chargerAnalyse = async () => {
       setLoading(true);
       setErreur(false);
+      setAnnee("");setEspeceEco("");
       setRecherche(''); setLotFiltreId(''); setEspeceDirecte('');
       setBatiment(''); setDateDebut(''); setDateFin('');
       try {
@@ -140,11 +145,13 @@ export default function Analyse() {
           throw directDeliveriesResult.error;
         }
         setLotsSica(lotsData as LotAnalyse[]);
+        setInvalides(new Set(chargesResult.filter(c=>c.montant==null||!Number.isFinite(Number(c.montant))).map(c=>c.lot_id)))
         const chargesNormalisees = chargesResult.map(charge => ({ ...charge, montant: Number(charge.montant) || 0 })) as Charge[];
         if (source === "sica") {
           const comparaison = await chargerComparaison(lotsData, chargesNormalisees);
           if (!active) return;
           setSeuil(comparaison.seuil);
+          setPropositions(comparaison.propositions);
           setCharges(comparaison.charges);
           setConsommations(comparaison.consommations);
           setEstimations(comparaison.estimations);
@@ -275,7 +282,7 @@ export default function Analyse() {
   const chargesCompletes = (id: string) => ["aliment", "achat_poussins", "ramassage", "livraison"].every(type => chargesConnues(id).has(type));
   const titreSource = source === "direct" ? "Vente directe" : "Lots SICA";
   const prochainOnglet = (valeur: OngletAnalyse) => {
-    setOnglet(valeur);
+
     setSearchParams(valeur === "economie" ? { onglet: "economie" } : {});
   };
 
@@ -285,7 +292,9 @@ export default function Analyse() {
   if (erreur) return <p className="analysis-empty" role="alert">Les données n’ont pas pu être chargées. Rechargez la page pour réessayer.</p>;
 
   const productionSica = source === "sica" && onglet === "production";
+  const economieSica=source==="sica"&&onglet==="economie";
   const reset = () => {
+    setAnnee("");setEspeceEco("");
     setBatiment("");
     setDateDebut("");
     setDateFin("");
@@ -313,11 +322,11 @@ export default function Analyse() {
       value={recherche}
       onChange={(event) => setRecherche(event.target.value)}
       placeholder={
-        source === "direct" ? "Rechercher un lot ou un emplacement..." : "Rechercher un lot ou un bâtiment..."
+        source === "direct" ? "Rechercher un lot ou un emplacement..." : economieSica?"Lot ou bâtiment":"Rechercher un lot ou un bâtiment..."
       }
     />
   );
-  const filtresLots = productionSica ? (
+  const filtresLots = source==="sica" ? (
     <>
       <label>Lot{choixLot}</label>
       <label className="sp-search">Recherche{chercher}</label>
@@ -362,22 +371,28 @@ export default function Analyse() {
       </button>
     </>
   );
+  const indexLots = new Map(lotsSica.map((l) => [l.id, l]));
+  const dernieres = new Map(
+    lotsSica.map((l) => [
+      l.id,
+      l.livraisons
+        .map((x) => x.date)
+        .filter(Boolean)
+        .sort()
+        .at(-1),
+    ]),
+  );
   const comparables =
     source === "sica"
       ? lignesAffichees.map((lot) => {
-          const original = lotsSica.find((item) => item.id === lot.id);
+          const original = indexLots.get(lot.id);
           return {
             espece: original?.espece || original?.species,
             id: lot.id,
             nom: lot.nom,
             batiment: lot.groupe,
             date: original?.date_arrivee || "",
-            dateFin:
-              original?.livraisons
-                .map((livraison) => livraison.date)
-                .filter(Boolean)
-                .sort()
-                .at(-1) || null,
+            dateFin: dernieres.get(lot.id) ?? null,
             estime: estimations.has(lot.id),
             incomplet: !chargesCompletes(lot.id),
             resultat: chargesCompletes(lot.id) ? lot.resultatCalcule : null,
@@ -391,11 +406,44 @@ export default function Analyse() {
         })
       : [];
 
+  const annees = [...new Set([...dernieres.values()].filter(Boolean).map((d) => d!.slice(0, 4)))]
+    .sort()
+    .reverse();
+  const economie: LotEco[] = economieSica
+    ? comparables
+        .filter(
+          (l) =>
+            (!annee || l.dateFin?.startsWith(annee)) &&
+            (!especeEco || (l.espece?.trim().toLowerCase().replace(/s$/, "") || "inconnue") === especeEco),
+        )
+        .map((l) => {
+          const original = indexLots.get(l.id);
+          const ca =
+            original?.resultat_brut == null || !Number.isFinite(Number(original.resultat_brut))
+              ? null
+              : Number(original.resultat_brut);
+          const postes = charges.filter((c) => c.lot_id === l.id);
+          const incomplet = l.incomplet || invalides.has(l.id);
+          return {
+            ...l,
+            ca,
+            incomplet,
+            resultat: ca === null || incomplet ? null : l.resultat,
+            charges: postes.reduce((s, c) => s + c.montant, 0),
+            postes,
+            propositions: propositions.get(l.id) ?? 0,
+          };
+        })
+    : [];
   return (
-    <div className={productionSica ? "analysis-page sp" : "analysis-page"}>
+    <div
+      className={
+        economieSica ? "analysis-page sp eco" : productionSica ? "analysis-page sp" : "analysis-page"
+      }
+    >
       <PageHeader
         icon="analyse"
-        title={productionSica ? "Analyse des lots SICA" : <>Analyse {titreSource}</>}
+        title={source === "sica" ? "Analyse des lots SICA" : <>Analyse {titreSource}</>}
         subtitle={
           source === "direct"
             ? "Comparez les lots clôturés par espèce."
@@ -420,9 +468,50 @@ export default function Analyse() {
             <ActionIcon name="money" /> Économie
           </button>
         </div>
-        {!productionSica && filtresLots}
+        {source === "direct" && filtresLots}
       </section>
-      {productionSica ? (
+      {economieSica ? (
+        <>
+          <FiltresSica total={economie.length}>
+            <label>
+              Année de livraison
+              <select value={annee} onChange={(e) => setAnnee(e.target.value)}>
+                <option value="">Toutes</option>
+                {annees.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Espèce
+              <select value={especeEco} onChange={(e) => setEspeceEco(e.target.value)}>
+                <option value="">Toutes</option>
+                <option value="poulet">Poulets</option>
+                <option value="pintade">Pintades</option>
+                <option value="inconnue">Non renseignée</option>
+              </select>
+            </label>
+            {filtresLots}
+            {filtresBatiment}
+          </FiltresSica>
+          {datesInvalides ? (
+            <p role="alert">La date de début doit précéder la date de fin.</p>
+          ) : !economie.length ? (
+            <div className="analysis-empty">Aucun lot ne correspond à ces filtres.</div>
+          ) : (
+            seuil !== undefined && (
+              <EconomieSicaDashboard lots={economie} seuil={seuil}>
+                <TableauLots
+                  lignes={lignesAffichees.filter((l) => economie.some((x) => x.id === l.id))}
+                  mode="economie"
+                  source="sica"
+                  eco={economie}
+                />
+              </EconomieSicaDashboard>
+            )
+          )}
+        </>
+      ) : productionSica ? (
         <>
           <FiltresSica total={lignesAffichees.length}>
             {filtresLots}
@@ -456,22 +545,6 @@ export default function Analyse() {
         </>
       ) : (
         <>
-          {source === "sica" && (
-            <>
-              <section className="comparison-filters" aria-label="Filtres de comparaison">
-                {filtresBatiment}
-              </section>
-              {datesInvalides && <p role="alert">La date de début doit précéder la date de fin.</p>}
-              {!!lignesAffichees.length && <ComparaisonLots lots={comparables} />}
-              {lignesAffichees.some((lot) => estimations.has(lot.id)) && (
-                <p className="history-charge-note">
-                  Les résultats ci-dessous incluent des charges estimées à valider dans les fiches des lots
-                  concernés.
-                </p>
-              )}
-            </>
-          )}
-
           {!lignesAffichees.length ? (
             <div className="analysis-empty">Aucun lot ne correspond à cette recherche.</div>
           ) : onglet === "production" ? (
@@ -594,10 +667,12 @@ function AnalyseParEspece({ lignes }: { lignes: LigneAnalyse[] }) {
 function TableauLots({
   lignes,
   mode,
+  eco,
   source,
 }: {
   lignes: LigneAnalyse[];
   mode: OngletAnalyse;
+  eco?: LotEco[];
   source: SourceAnalyse;
 }) {
   const groupeLabel = source === "direct" ? "Emplacement" : "Bâtiment";
@@ -607,11 +682,34 @@ function TableauLots({
       <div className="analysis-mobile-list">
         {lignes.map((lot) => (
           <article key={lot.id}>
-            <div><strong>{lot.nom}</strong><span>{source === "direct" && lot.espece ? `${speciesLabel(lot.espece)} · ` : ""}{lot.groupe}</span></div>
             <div>
-              <span>{mode === "production" ? "Livrés" : "CA"}<b>{mode === "production" ? formatNombre(lot.quantiteLivree) : formatMontant(lot.chiffreAffaires)}</b></span>
-              <span>{mode === "production" ? "Mortalité" : "Résultat"}<b>{mode === "production" ? `${formatNombre(lot.tauxMortalite, 1)} %` : formatMontant(lot.resultatCalcule)}</b></span>
-              <span>{mode === "production" ? "Poids moyen" : "Marge / kg"}<b>{mode === "production" ? formatPoids(lot.poidsMoyen) : formatMontant(lot.margeParKg)}</b></span>
+              <strong>{lot.nom}</strong>
+              <span>
+                {source === "direct" && lot.espece ? `${speciesLabel(lot.espece)} · ` : ""}
+                {lot.groupe}
+              </span>
+            </div>
+            <div>
+              <span>
+                {mode === "production" ? "Livrés" : "CA"}
+                <b>
+                  {mode === "production"
+                    ? formatNombre(lot.quantiteLivree)
+                    : formatMontant(lot.chiffreAffaires)}
+                </b>
+              </span>
+              <span>
+                {mode === "production" ? "Mortalité" : "Résultat"}
+                <b>
+                  {mode === "production"
+                    ? `${formatNombre(lot.tauxMortalite, 1)} %`
+                    : formatMontant(lot.resultatCalcule)}
+                </b>
+              </span>
+              <span>
+                {mode === "production" ? "Poids moyen" : "Marge / kg"}
+                <b>{mode === "production" ? formatPoids(lot.poidsMoyen) : formatMontant(lot.margeParKg)}</b>
+              </span>
             </div>
             {lot.detailUrl && <Link to={lot.detailUrl}>Voir l’analyse complète →</Link>}
           </article>
@@ -644,34 +742,59 @@ function TableauLots({
             </tr>
           </thead>
           <tbody>
-            {lignes.map((lot) => (
-              <tr key={lot.id}>
-                <td>{lot.detailUrl ? <Link to={lot.detailUrl}>{lot.nom}</Link> : <strong>{lot.nom}</strong>}</td>
-                {source === "direct" && <td>{lot.espece ? speciesLabel(lot.espece) : "—"}</td>}
-                <td>{lot.groupe}</td>
-                {mode === "production" ? (
-                  <>
-                    <td className="analysis-blue">{formatNombre(lot.quantiteLivree)}</td>
-                    <td className="analysis-red">{formatNombre(lot.nb_morts)}</td>
-                    <td className="analysis-orange">{formatNombre(lot.tauxMortalite, 1)} %</td>
-                    <td className="analysis-green">{formatPoids(Number(lot.total_poids_livre))}</td>
-                    <td>{formatPoids(lot.poidsMoyen)}</td>
-                  </>
-                ) : (
-                  <>
-                    <td className="analysis-blue">{formatMontant(lot.chiffreAffaires)}</td>
-                    <td className="analysis-orange">{formatMontant(lot.totalCharges)}</td>
-                    <td className={lot.resultatCalcule < 0 ? "analysis-red" : "analysis-green"}>{formatMontant(lot.resultatCalcule)}</td>
-                    <td>{formatMontant(lot.margeParKg)}</td>
-                    <td>{formatNombre(lot.tauxCharges, 1)} %</td>
-                  </>
-                )}
-              </tr>
-            ))}
+            {lignes.map((lot) => {
+              const e = eco?.find((l) => l.id === lot.id);
+              return (
+                <tr key={lot.id}>
+                  <td>
+                    {lot.detailUrl ? <Link to={lot.detailUrl}>{lot.nom}</Link> : <strong>{lot.nom}</strong>}
+                  </td>
+                  {source === "direct" && <td>{lot.espece ? speciesLabel(lot.espece) : "—"}</td>}
+                  <td>
+                    {lot.groupe}
+                    {e?.estime && <small> · Estimation</small>}
+                    {e?.incomplet && <small> · Charges incomplètes</small>}
+                  </td>
+                  {mode === "production" ? (
+                    <>
+                      <td className="analysis-blue">{formatNombre(lot.quantiteLivree)}</td>
+                      <td className="analysis-red">{formatNombre(lot.nb_morts)}</td>
+                      <td className="analysis-orange">{formatNombre(lot.tauxMortalite, 1)} %</td>
+                      <td className="analysis-green">{formatPoids(Number(lot.total_poids_livre))}</td>
+                      <td>{formatPoids(lot.poidsMoyen)}</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="analysis-blue">
+                        {e && e.ca === null ? "—" : formatMontant(lot.chiffreAffaires)}
+                      </td>
+                      <td className="analysis-orange">{formatMontant(lot.totalCharges)}</td>
+                      <td
+                        className={
+                          e && e.resultat === null
+                            ? ""
+                            : lot.resultatCalcule < 0
+                              ? "analysis-red"
+                              : "analysis-green"
+                        }
+                      >
+                        {e && e.resultat === null ? "—" : formatMontant(lot.resultatCalcule)}
+                      </td>
+                      <td>{e && (e.resultat === null || !e.poids) ? "—" : formatMontant(lot.margeParKg)}</td>
+                      <td>{e && !e.ca ? "—" : formatNombre(lot.tauxCharges, 1) + " %"}</td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      {lignes.length === 1 && lignes[0].detailUrl && <Link className="analysis-history-link" to={lignes[0].detailUrl}>Voir la fiche complète du lot →</Link>}
+      {lignes.length === 1 && lignes[0].detailUrl && (
+        <Link className="analysis-history-link" to={lignes[0].detailUrl}>
+          Voir la fiche complète du lot →
+        </Link>
+      )}
     </section>
   );
 }

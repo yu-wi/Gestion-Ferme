@@ -1,0 +1,242 @@
+.eco .eco-cards {
+  grid-auto-rows: 1fr;
+}
+.eco .eco-cards article strong {
+  font-size: clamp(18px, 1.7cqw, 25px);
+  line-height: 1.55;
+}
+.eco .eco-cards article:nth-child(3) strong,
+.eco b[data-color] {
+  color: var(--tone);
+}
+.eco .eco-cards article small {
+  font-size: 11px;
+}
+.eco .sp-panel h3 {
+  margin: 12px 0 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.eco .sp-panel p {
+  margin: 6px 0;
+  color: #475569;
+  font-size: 13px;
+}
+.eco .sp-panel p b {
+  color: var(--ink);
+}
+.eco .sp-panel .eco-note {
+  border-left: 3px solid var(--ferme-attente);
+  padding-left: 10px;
+  margin: 12px 0;
+}
+.eco .eco-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.eco .eco-bars {
+  max-height: 245px;
+  overflow: auto;
+}
+.eco .eco-bars > * {
+  display: grid;
+  grid-template-columns: minmax(85px, 21%) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 13px;
+  color: var(--ink);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.eco .eco-bars > *:is(:hover, :focus-visible) {
+  background: #f1f5f9;
+}
+.eco .eco-bars > * > div {
+  height: 9px;
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+.eco .eco-bars > * > div i {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tone);
+}
+.eco .eco-bars b {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.eco .eco-bars a span,
+.eco .eco-scroll a,
+.eco .sp-panel p a,
+.eco .eco-left {
+  color: var(--blue);
+  font-weight: 600;
+}
+.eco .eco-right {
+  color: #b45309;
+}
+.eco .eco-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  min-width: 0;
+  max-width: 100%;
+}
+.eco .eco-controls label {
+  font-size: 12px;
+  display: grid;
+  gap: 4px;
+  color: #475569;
+  min-width: 0;
+  max-width: 100%;
+}
+.eco .eco-controls :is(input, select, button) {
+  border: 1px solid var(--line);
+  height: 38px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  background: white;
+}
+.eco .eco-controls input {
+  width: 140px;
+}
+.eco .eco-controls button {
+  color: var(--blue);
+  font-weight: 600;
+}
+.eco .eco-controls button:hover {
+  background: #eff6ff;
+}
+.eco .eco-scroll {
+  overflow: auto;
+  max-height: 480px;
+  overscroll-behavior-x: contain;
+  margin-top: 8px;
+}
+.eco .eco-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 13px;
+  text-align: right;
+}
+.eco .eco-scroll :is(th, td) {
+  padding: 9px;
+  min-width: 98px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+}
+.eco .eco-scroll th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+.eco .eco-scroll :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  min-width: 155px;
+  max-width: 195px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-shadow: 1px 0 var(--line);
+}
+.eco .eco-scroll th:first-child {
+  z-index: 3;
+}
+.eco .eco-scroll td:not(:first-child) {
+  white-space: nowrap;
+}
+.eco .eco-scroll td small {
+  display: block;
+  font-size: 11px;
+}
+.eco .eco-scroll td[data-rank='best'] {
+  background: #f0fdf4;
+  color: #166534;
+  font-weight: 600;
+}
+.eco .eco-scroll td[data-rank='worst'] {
+  background: #fff7ed;
+  color: #9a3412;
+}
+.eco .eco-scroll tbody tr:hover td {
+  background: #eff6ff;
+}
+.eco .eco-sub {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.eco .eco-sub summary,
+.eco .eco-fold summary {
+  justify-content: space-between;
+}
+.eco .eco-fold {
+  padding: 5px 16px;
+}
+.eco .eco-fold[open] {
+  padding-bottom: 14px;
+}
+.eco .eco-fold .sp-strip {
+  background: #f8fafc;
+}
+.eco .sp-panel .ec-area svg {
+  width: 100%;
+  height: 100%;
+}
+@container (max-width:950px) {
+  .eco .eco-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .eco .eco-controls label {
+    flex: 1 1 152px;
+  }
+  .eco .eco-controls :is(input, select, button) {
+    height: 44px;
+    width: 100%;
+  }
+}
+@container (max-width:660px) {
+  .eco .sp-panel:not(.sp-filter) {
+    padding: 12px;
+  }
+  .eco .eco-scroll :is(th, td):first-child {
+    min-width: 104px;
+    width: 108px;
+    max-width: 110px;
+  }
+  .eco .eco-scroll :is(td, th) {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .eco .eco-bars > * {
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .eco .eco-bars > * > div {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .eco .eco-cards article strong {
+    font-size: clamp(15px, 4.6cqw, 20px);
+  }
+  .eco .eco-controls {
+    width: 100%;
+  }
+  .eco .eco-fold .sp-strip {
+    grid-template-columns: 1fr auto;
+  }
+}

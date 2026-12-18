@@ -1,7 +1,7 @@
 import './VolaillesResume.css';
 import PageHeader, { PageIcon, type PageIconName } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { verifierConsommationIdentique } from "./controlesCoherenceService";
 import toast from "react-hot-toast";
 import ModalCloseButton from "../components/ModalCloseButton";
@@ -597,6 +597,17 @@ export default function VolaillesResume() {
     return items.sort((a, b) => priority[a.tone] - priority[b.tone] ||
       (a.date ?? now).getTime() - (b.date ?? now).getTime());
   }, [directLots, mortalityAlertThreshold, sicaLots]);
+
+  // Raccourcis de l’accueil, consommés une seule fois après chargement.
+  const { state, pathname } = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (loading) return;
+    if (state?.actionAccueil === "mortalite") openMortalityShortcut();
+    else if (state?.actionAccueil === "livraison") openFeedDeliveryShortcut();
+    else return;
+    navigate(pathname, { replace: true, state: null });
+  }, [loading, state, pathname, navigate]);
 
   if (loading) {
     return <div className="dashboard-loading">Chargement du résumé volailles...</div>;

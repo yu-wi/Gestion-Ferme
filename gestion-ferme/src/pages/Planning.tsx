@@ -82,7 +82,7 @@ type PoultrySettings = {
   direct_pintade_ready_day: number;
 };
 
-const DEFAULT_POULTRY_SETTINGS: PoultrySettings = {
+export const DEFAULT_POULTRY_SETTINGS: PoultrySettings = {
   sica_analysis_day: 46,
   sica_delivery_day: 70,
   direct_poulet_ready_day: 70,
@@ -299,87 +299,7 @@ export default function Planning() {
   }, [selectedEvent]);
 
   const allEvents = useMemo<PlanningEvent[]>(() => {
-    const sicaRules = POULTRY_TRACKING_RULES.map((rule) => {
-      if (rule.key === "analyse") return { ...rule, offset: poultrySettings.sica_analysis_day };
-      if (rule.key === "livraison") return { ...rule, offset: poultrySettings.sica_delivery_day };
-      return rule;
-    });
-    const directPouletRules = DIRECT_POULET_RULES.map((rule) =>
-      rule.key === "pret-vente" ? { ...rule, offset: poultrySettings.direct_poulet_ready_day } : rule
-    );
-    const directPintadeRules = DIRECT_PINTADE_RULES.map((rule) =>
-      rule.key === "pret-vente" ? { ...rule, offset: poultrySettings.direct_pintade_ready_day } : rule
-    );
-
-    const manual = manualEvents.flatMap((event) => {
-      const date = readIsoDate(event.start);
-      if (!date) return [];
-      const meta = manualEventMeta(event.category);
-      return [
-        {
-          id: `manual-${event.id}`,
-          title: event.title || "Événement",
-          detail: eventTypeLabel(meta.type),
-          date,
-          iso: toIsoDate(date),
-          type: meta.type,
-          tone: meta.tone,
-          icon: meta.icon,
-          source: "manuel" as const,
-        },
-      ];
-    });
-
-    const sica = sicaLots.flatMap((lot) => {
-      if (!lot.date_arrivee) return [];
-      return sicaRules.map((rule) => {
-        const schedule = deliverySchedules.find((item) => item.lot_id === lot.id);
-        const plannedDate = addDays(lot.date_arrivee!, rule.offset);
-        const date = rule.key === "livraison" && schedule?.delivery_date
-          ? readIsoDate(schedule.delivery_date) || plannedDate
-          : plannedDate;
-        return {
-          id: `sica-${lot.id}-${rule.key}`,
-          title: `${rule.title} lot ${lot.nom}`,
-          detail: lot.batiment ? `${DATE_LABEL_FORMAT.format(date)} · ${lot.batiment}` : DATE_LABEL_FORMAT.format(date),
-          date,
-          iso: toIsoDate(date),
-          type: rule.type,
-          tone: rule.tone,
-          icon: rule.icon,
-          source: "automatique" as const,
-          to: "/volailles/sica",
-          lotId: lot.id,
-          ruleKey: rule.key,
-          editableDelivery: rule.key === "livraison",
-          deliveryScheduleId: schedule?.id,
-        };
-      });
-    });
-
-    const direct = directLots.flatMap((lot) => {
-      if (!lot.arrival_date) return [];
-      const rules = lot.species === "pintade" ? directPintadeRules : directPouletRules;
-      return rules.map((rule) => {
-        const date = addDays(lot.arrival_date!, rule.offset);
-        return {
-          id: `direct-${lot.id}-${rule.key}`,
-          title: `${rule.title} lot ${lot.name}`,
-          detail: lot.location
-            ? `${DATE_LABEL_FORMAT.format(date)} · ${lot.species} · ${lot.location}`
-            : `${DATE_LABEL_FORMAT.format(date)} · ${lot.species}`,
-          date,
-          iso: toIsoDate(date),
-          type: rule.type,
-          tone: rule.tone,
-          icon: rule.icon,
-          source: "automatique" as const,
-          to: "/volailles/vente-directe",
-        };
-      });
-    });
-
-    return [...manual, ...sica, ...direct].sort((a, b) => a.date.getTime() - b.date.getTime());
+    return construirePlanning(manualEvents, sicaLots, directLots, deliverySchedules, poultrySettings);
   }, [deliverySchedules, directLots, manualEvents, poultrySettings, sicaLots]);
 
   const saveSicaDeliveryDate = async () => {
@@ -860,4 +780,88 @@ function PlanningUpcomingItem({
       <em>{relativeLabel(event.date, today)}</em>
     </button>
   );
+}
+
+export function construirePlanning(manualEvents: ManualEvent[], sicaLots: SicaLot[], directLots: DirectLot[], deliverySchedules: SicaDeliverySchedule[], poultrySettings: PoultrySettings): PlanningEvent[] {
+    const sicaRules = POULTRY_TRACKING_RULES.map((rule) => {
+      if (rule.key === "analyse") return { ...rule, offset: poultrySettings.sica_analysis_day };
+      if (rule.key === "livraison") return { ...rule, offset: poultrySettings.sica_delivery_day };
+      return rule;
+    });
+    const directPouletRules = DIRECT_POULET_RULES.map((rule) =>
+      rule.key === "pret-vente" ? { ...rule, offset: poultrySettings.direct_poulet_ready_day } : rule
+    );
+    const directPintadeRules = DIRECT_PINTADE_RULES.map((rule) =>
+      rule.key === "pret-vente" ? { ...rule, offset: poultrySettings.direct_pintade_ready_day } : rule
+    );
+
+    const manual = manualEvents.flatMap((event) => {
+      const date = readIsoDate(event.start);
+      if (!date) return [];
+      const meta = manualEventMeta(event.category);
+      return [
+        {
+          id: `manual-${event.id}`,
+          title: event.title || "Événement",
+          detail: eventTypeLabel(meta.type),
+          date,
+          iso: toIsoDate(date),
+          type: meta.type,
+          tone: meta.tone,
+          icon: meta.icon,
+          source: "manuel" as const,
+        },
+      ];
+    });
+
+    const sica = sicaLots.flatMap((lot) => {
+      if (!lot.date_arrivee) return [];
+      return sicaRules.map((rule) => {
+        const schedule = deliverySchedules.find((item) => item.lot_id === lot.id);
+        const plannedDate = addDays(lot.date_arrivee!, rule.offset);
+        const date = rule.key === "livraison" && schedule?.delivery_date
+          ? readIsoDate(schedule.delivery_date) || plannedDate
+          : plannedDate;
+        return {
+          id: `sica-${lot.id}-${rule.key}`,
+          title: `${rule.title} lot ${lot.nom}`,
+          detail: lot.batiment ? `${DATE_LABEL_FORMAT.format(date)} · ${lot.batiment}` : DATE_LABEL_FORMAT.format(date),
+          date,
+          iso: toIsoDate(date),
+          type: rule.type,
+          tone: rule.tone,
+          icon: rule.icon,
+          source: "automatique" as const,
+          to: "/volailles/sica",
+          lotId: lot.id,
+          ruleKey: rule.key,
+          editableDelivery: rule.key === "livraison",
+          deliveryScheduleId: schedule?.id,
+        };
+      });
+    });
+
+    const direct = directLots.flatMap((lot) => {
+      if (!lot.arrival_date) return [];
+      const rules = lot.species === "pintade" ? directPintadeRules : directPouletRules;
+      return rules.map((rule) => {
+        const date = addDays(lot.arrival_date!, rule.offset);
+        return {
+          id: `direct-${lot.id}-${rule.key}`,
+          title: `${rule.title} lot ${lot.name}`,
+          detail: lot.location
+            ? `${DATE_LABEL_FORMAT.format(date)} · ${lot.species} · ${lot.location}`
+            : `${DATE_LABEL_FORMAT.format(date)} · ${lot.species}`,
+          date,
+          iso: toIsoDate(date),
+          type: rule.type,
+          tone: rule.tone,
+          icon: rule.icon,
+          source: "automatique" as const,
+          to: "/volailles/vente-directe",
+        };
+      });
+    });
+
+    return [...manual, ...sica, ...direct].sort((a, b) => a.date.getTime() - b.date.getTime());
 }

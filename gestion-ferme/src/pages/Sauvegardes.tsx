@@ -1,3 +1,4 @@
+import { chargerPages } from "../volailles/chargerPages";
 import { ActionIcon } from '../components/ActionButton';
 import PageHeader from '../components/PageHeader';
 import { useMemo, useState } from "react";
@@ -26,6 +27,7 @@ type ExportResult = {
 };
 
 const EXPORT_GROUPS: ExportGroup[] = [
+  { key: "planning", title: "Planning", description: "Événements, tâches, échéances et paramètres.", tables: ["evenements","dashboard_tasks","sica_delivery_schedule","app_settings"].map(table=>({table,label:table})) },
   {
     key: "sica",
     title: "Lots SICA Madras",
@@ -125,6 +127,12 @@ const downloadTextFile = (content: string, fileName: string, type: string) => {
 };
 
 async function loadTable(table: ExportTable): Promise<ExportResult> {
+  if (["evenements","dashboard_tasks","sica_delivery_schedule","app_settings"].includes(table.table)) {
+    const rows = await chargerPages((a,b)=>table.table==="app_settings"
+      ? supabase.from(table.table).select("*").eq("key","planning_buildings").range(a,b)
+      : supabase.from(table.table).select("*").order("id").range(a,b));
+    return {table,rows};
+  }
   const request = table.orderBy
     ? supabase.from(table.table).select("*").order(table.orderBy, { ascending: false })
     : supabase.from(table.table).select("*");

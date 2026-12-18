@@ -5,7 +5,8 @@ import PageHeader, {
 import "./Accueil.css";
 import { chargerLotsAvecMouvements } from "../volailles/volaillesData";
 import { indicateursAteliers } from "./accueilAteliers";
-import { construirePlanning, DEFAULT_POULTRY_SETTINGS } from "./Planning";
+import { construirePlanning, DEFAULT_POULTRY_SETTINGS, lotsFor, compare, diff, inventories } from "../planning/model";
+import {forecasts,read} from "../planning/data";
 import { repartirLotsQuotidiens } from "../volailles/saisieQuotidienne";
 import { chargerPages } from "../volailles/chargerPages";
 import { useEffect, useMemo, useState } from "react";
@@ -14,11 +15,6 @@ import { v4 as uuidv4 } from "uuid";
 import toast from "react-hot-toast";
 import { supabase } from "../supabaseClient";
 import ModalCloseButton from "../components/ModalCloseButton";
-import {
-  dateDepuisArrivee,
-  REGLES_SUIVI_VOLAILLES,
-} from "../outils/evenementsVolailles";
-
 type AccueilProps = {
   userName: string;
 };
@@ -209,7 +205,7 @@ export default function Accueil(_props: AccueilProps) {
     const chargerTableauDeBord = async () => {
       setProgress(undefined);
       const [
-        eventRes,
+        eventRes,crops,orders,inventory,
         lotsRes,
         directLotsRes,
         consommationsRes,
@@ -223,7 +219,10 @@ export default function Accueil(_props: AccueilProps) {
         stockRes,
         directMorts,
       ] = await Promise.all([
-        supabase.from("evenements").select("*"),
+        read("evenements").then(data=>({data,error:null})).catch(error=>({data:[],error})),
+        read("aquaponie_cultures").catch(()=>null),
+        read("direct_sale_orders","id,lot_id,delivery_date,status").catch(()=>null),
+        supabase.from("monthly_inventory_snapshots").select("snapshot_date").gte("snapshot_date",today),
         supabase
           .from("lots_volailles")
           .select(
@@ -335,17 +334,18 @@ export default function Accueil(_props: AccueilProps) {
           config[key as keyof typeof config] = Number(value);
       }
       setEvents(
-        construirePlanning(
+        [...construirePlanning(
           eventRes.data ?? [],
           active,
           directs,
           schedules.data ?? [],
           config,
-        ),
+        ), ...(inventory.error?[]:inventories(inventory.data.map(x=>x.snapshot_date),Number(today.slice(0,4)),today)), ...forecasts(crops||[],orders||[],lotsFor(active,directs,schedules.data??[],config))]
+        .filter(e=>!["Réalisé","Annulé"].includes(e.status)).sort(compare),
       );
       const issues = [];
       if (lotsRes.error || directLotsRes.error) issues.push("effectifs");
-      if (eventRes.error || settings.error || schedules.error)
+      if (inventory.error || !crops || !orders || eventRes.error || settings.error || schedules.error)
         issues.push("planning");
       if (aqua.erreur) issues.push("aquaponie");
       if (stockRes.error && (consommationsRes.error || livraisonsRes.error))
@@ -509,9 +509,6 @@ export default function Accueil(_props: AccueilProps) {
   const effectifOk = !errors.includes("effectifs");
   const alertesPrioritaires = useMemo(() => {
     const alertes: DashboardAlert[] = [];
-    const aujourdHui = new Date(today + "T00:00:00");
-    aujourdHui.setHours(0, 0, 0, 0);
-
     lotsActifs.forEach((lot) => {
       const tauxMortalite =
         lot.quantite > 0
@@ -529,28 +526,12 @@ export default function Accueil(_props: AccueilProps) {
         });
       }
 
-      REGLES_SUIVI_VOLAILLES.forEach((regle) => {
-        const date = dateDepuisArrivee(lot.date_arrivee, regle.jour);
-        const joursRestants = Math.round(
-          (date.getTime() - aujourdHui.getTime()) / 86400000,
-        );
-        if (joursRestants < 0 || joursRestants > 3) return;
-        alertes.push({
-          id: `${regle.key}-${lot.id}`,
-          title: `${regle.title} ${joursRestants === 0 ? "aujourd’hui" : `dans ${joursRestants} j`}`,
-          detail: `Lot ${lot.nom} · ${date.toLocaleDateString("fr-FR")}`,
-          icon:
-            regle.key === "livraison"
-              ? "livraison"
-              : regle.key === "analyse"
-                ? "analyse"
-                : "vaccin",
-          tone: regle.tone,
-          priority: joursRestants,
-          to: "/volailles/sica",
-        });
-      });
     });
+    for(const e of events){
+      const n=diff(e.iso,today)
+      if(n>3||n>0&&!["Vaccination","Livraison","Analyse sanitaire","Alerte"].includes(e.kind))continue
+      alertes.push({id:e.id,title:e.title+(e.lotLabel?" · Lot "+e.lotLabel:""),detail:[e.workshop,e.building,n<0?"En retard":n===0?"Aujourd’hui":formatDate(e.iso)].filter(Boolean).join(" · "),icon:e.kind==="Vaccination"?"vaccin":e.kind==="Livraison"?"livraison":"calendrier",tone:n<0||e.kind==="Alerte"?"danger":"warning",priority:n,to:"/planning?event="+encodeURIComponent(e.id)})
+    }
 
     for (const lot of directLotsActifs) {
       if (lot.status === "pret")
@@ -609,7 +590,7 @@ export default function Accueil(_props: AccueilProps) {
       (a, b) => rank[a.tone] - rank[b.tone] || a.priority - b.priority,
     );
   }, [
-    today,
+    today,events,
     seuilMortalite,
     directLotsActifs,
     lotsActifs,
@@ -1069,13 +1050,13 @@ export default function Accueil(_props: AccueilProps) {
           <small>Aujourd’hui et les 7 prochains jours</small>
           <div className="fh-list">
             {semaine.map((e) => (
-              <Link className="fh-row" key={e.id} to={e.to || "/planning"}>
+              <Link className="fh-row" key={e.id} to={"/planning?event="+encodeURIComponent(e.id)}>
                 <time dateTime={e.iso}>
                   {e.iso === today
                     ? "Aujourd’hui"
                     : formatDate(e.iso).slice(0, 5)}
                 </time>
-                {e.title}
+                {e.title}{e.lotLabel?" · Lot "+e.lotLabel:""}
                 <PageIcon name="chevron" />
               </Link>
             ))}

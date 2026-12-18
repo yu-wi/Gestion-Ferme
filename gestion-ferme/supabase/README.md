@@ -240,3 +240,13 @@ L’onglet **Poissons**, après **Paramètres eau**, permet d’enregistrer un n
 Le calculateur et les cartes utilisent **biomasse (kg) = effectif × poids unitaire (g) ÷ 1 000** et **ration journalière = 2 % de la biomasse**. Exemple : 100 poissons de 250 g représentent 25 kg de biomasse et environ 500 g d’aliment par jour. Un effectif nul donne une ration nulle ; aucun poids manquant ne devient une recommandation fictive. Les calculs n’enregistrent pas de consommation d’aliment.
 
 Vérifications : `node --test tests/poissons.test.mjs` et, pour la transaction SQL isolée, `PGLITE_MODULE_PATH=/chemin/vers/@electric-sql/pglite/dist/index.js node tests/poissons-database.mjs`.
+
+### Planning opérationnel
+
+Installer les prérequis existants si absents (profils, paramètres, tâches et dates SICA via `user-profiles.sql`, `app-settings.sql`, `dashboard-taches-notes.sql`, `planning-livraisons-sica.sql`). La table historique `evenements` doit déjà être présente. Dans le SQL Editor Supabase, exécuter la version à jour de `journal-modifications.sql`, puis `planning-operationnel.sql` avant de publier le client. Les deux scripts sont réexécutables. Aucune saisie historique n’est transformée. La colonne `planning_key` identifie uniquement le suivi d’une source automatique. Les lignes sans cette clé restent des événements manuels. Les récurrences créent de 2 à 365 occurrences indépendantes en une insertion.
+
+Les tâches datées sont lues dans `dashboard_tasks`. Une intervention réalisée peut être rapprochée explicitement d’une autre saisie réalisée du même lot et du même type. Une confirmation dans le planning ne comptabilise aucune vente ni aucun mouvement de stock. Pour les sources verrouillées, corriger la fiche d’origine. Les dates de livraison SICA modifiées sont écrites dans `sica_delivery_schedule` dans la même transaction. Les échéances d’inventaire suivent les fins de mois du module inventaire, seule une capture existante atteste sa réalisation.
+
+Dans Paramètres, renseigner la durée de vide sanitaire en jours complets et cocher la cohabitation interdite uniquement pour les bâtiments concernés. Le diagramme utilise la clôture du lot comme borne de fin connue et la livraison prévisionnelle comme estimation SICA. La mise en vente ne constitue pas une fin d’occupation. Pour une intervention sur plusieurs jours, indiquer la date de fin incluse. Une zone grise ne suffit pas à confirmer la disponibilité lorsque des dates manquent.
+
+Pour les sauvegardes JSON, conserver les colonnes `planning` et `planning_key`, les identifiants des lots et des tâches et les lignes du groupe Planning. Restaurer les sources avant leurs liens. L’export des paramètres de ce groupe est limité à la clé `planning_buildings`.

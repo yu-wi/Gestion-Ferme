@@ -48,11 +48,11 @@ begin
     return new;
   end if;
   if tg_table_name = 'app_settings' then
-    if not coalesce((before_row->>'key' in ('mortality_alert_threshold', 'sica_analysis_day', 'sica_delivery_day',
+    if not coalesce((before_row->>'key' in ('planning_buildings', 'mortality_alert_threshold', 'sica_analysis_day', 'sica_delivery_day',
       'direct_poulet_ready_day', 'direct_pintade_ready_day', 'poultry_collection_price_ht',
       'poultry_collection_vat', 'poultry_transport_price_ht', 'poultry_transport_vat')
       or (before_row->>'category' = 'lot_tariffs' and before_row->>'key' like 'lot_tariffs:%')), false) then before_row := null; end if;
-    if not coalesce((after_row->>'key' in ('mortality_alert_threshold', 'sica_analysis_day', 'sica_delivery_day',
+    if not coalesce((after_row->>'key' in ('planning_buildings', 'mortality_alert_threshold', 'sica_analysis_day', 'sica_delivery_day',
       'direct_poulet_ready_day', 'direct_pintade_ready_day', 'poultry_collection_price_ht',
       'poultry_collection_vat', 'poultry_transport_price_ht', 'poultry_transport_vat')
       or (after_row->>'category' = 'lot_tariffs' and after_row->>'key' like 'lot_tariffs:%')), false) then after_row := null; end if;

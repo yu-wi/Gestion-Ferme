@@ -1,3 +1,4 @@
+import BuildingSettings from '../planning/BuildingSettings';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import ParametresAquaponie from '../aquaponie/ParametresAquaponie';
 import { useEffect, useMemo, useState } from "react";
@@ -393,6 +394,7 @@ export default function Parametres() {
           </div>
         </div>
       </section>
+      <BuildingSettings />
 
       <section className="settings-panel">
         <div className="settings-panel-heading">

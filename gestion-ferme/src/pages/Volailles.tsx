@@ -126,10 +126,12 @@ const transformerLots = (data: any[]) =>
     dateArrivee: lot.date_arrivee,
   })) as LotVolaille[];
 
-const rechargerLots = async () => {
+const rechargerLots = async (ouvrirFiche = false) => {
   const data = await chargerLotsAvecMouvements(true);
   const lotsTransformes = transformerLots(data);
   setLots(lotsTransformes);
+  const fiche = new URLSearchParams(window.location.search).get("fiche");
+  if (ouvrirFiche && fiche) setDetailLot(lotsTransformes.find((lot: LotVolaille) => lot.id === fiche) ?? null);
   setDetailLot((lotActuel) => {
     if (!lotActuel) return null;
     return lotsTransformes.find((lot) => lot.id === lotActuel.id) || null;
@@ -140,7 +142,7 @@ const rechargerLots = async () => {
 useEffect(() => {
  const fetchLots = async () => {
    try {
-     await rechargerLots();
+     await rechargerLots(true);
    } catch (error) {
      console.error('Erreur chargement des lots', error);
      toast.error("Les lots n'ont pas pu être chargés.");

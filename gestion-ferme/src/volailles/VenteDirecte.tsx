@@ -184,7 +184,7 @@ export default function VenteDirecte() {
   const [orderModal, setOrderModal] = useState(false);
   const [deliveryModal, setDeliveryModal] = useState(false);
   const [mortalityModal, setMortalityModal] = useState(false);
-  const archiveId = historiqueMode ? new URLSearchParams(location.search).get("fiche") : null;
+  const archiveId = new URLSearchParams(location.search).get("fiche");
   const [lotDetailModal, setLotDetailModal] = useState(Boolean(archiveId));
   const [listModal, setListModal] = useState<"orders" | "deliveries" | null>(null);
   const [selectedLotId, setSelectedLotId] = useState(archiveId || "");

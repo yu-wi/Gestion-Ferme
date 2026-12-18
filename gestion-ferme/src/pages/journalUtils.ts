@@ -1,4 +1,5 @@
 export const tablesJournal: Record<string, string> = {
+  evenements: 'Planning', dashboard_tasks: 'Tâches',
   lots_volailles: 'Lots SICA', charges: 'Charges', mortalites_volailles: 'Mortalités SICA',
   livraisons_volailles: 'Livraisons SICA', consommations_aliment: 'Consommations d’aliment',
   livraisons_aliment: 'Livraisons d’aliment', feed_reference: 'Références d’aliment', app_settings: 'Paramètres et tarifs figés',

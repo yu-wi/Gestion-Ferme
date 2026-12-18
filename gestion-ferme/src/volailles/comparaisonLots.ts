@@ -23,3 +23,52 @@ export function selectionnerLotsRecents<T extends { id: string; date: string; da
   const tries = [...lots].sort((a, b) => dateTri(b).localeCompare(dateTri(a)) || a.id.localeCompare(b.id));
   return limite === null ? tries : tries.slice(0, limite);
 }
+
+type DonneesProduction = Parameters<typeof indicateursComparaison>[0];
+export type MesureProduction = 'mortalite' | 'margeSujet' | 'alimentKg' | 'poidsMoyen' | 'livraison';
+
+// Un coût ou un résultat incomplet ne doit pas être dilué dans le volume du bâtiment.
+export function bilanProduction(lots: DonneesProduction[]) {
+  const somme = (key: keyof DonneesProduction) => lots.reduce((n, l) => n + Number(l[key]), 0);
+  const initial = somme('initial'),
+    morts = somme('morts'),
+    livres = somme('livres'),
+    poids = somme('poids');
+  const mesures = indicateursComparaison({
+    initial,
+    morts,
+    livres,
+    poids,
+    consommation: null,
+    resultat: lots.every((l) => l.resultat !== null) ? somme('resultat') : null,
+    aliment: lots.every((l) => l.aliment !== null) ? somme('aliment') : null,
+  });
+  return {
+    initial,
+    morts,
+    livres,
+    poids,
+    ...mesures,
+    livraison: initial > 0 ? (livres / initial) * 100 : null,
+    poidsMoyen: livres > 0 && poids > 0 ? poids / livres : null,
+  };
+}
+
+export function grouperBatiments<T extends DonneesProduction & { batiment: string; espece?: string }>(
+  lots: T[],
+) {
+  const groupes = new Map<string, T[]>();
+  for (const lot of lots) {
+    const cle = JSON.stringify([lot.batiment?.trim() || '', lot.espece || '']);
+    const groupe = groupes.get(cle) ?? [];
+    groupe.push(lot);
+    groupes.set(cle, groupe);
+  }
+  return Array.from(groupes, ([id, lignes]) => ({
+    id,
+    nom: lignes[0].batiment?.trim() || 'Bâtiment non renseigné',
+    espece: lignes[0].espece,
+    lignes,
+    bilan: bilanProduction(lignes),
+  })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
+}

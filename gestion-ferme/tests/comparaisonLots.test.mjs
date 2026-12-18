@@ -36,3 +36,24 @@ test('les derniers lots respectent la limite et les dates identiques restent sta
  assert.equal(selectionnerLotsRecents(lots,5)[0].id,'11');
  assert.deepEqual(selectionnerLotsRecents([{id:'b',date:'2026-01-01'},{id:'a',date:'2026-01-01'}],5).map(l=>l.id),['a','b']);
 });
+
+import {bilanProduction,grouperBatiments} from '../src/volailles/comparaisonLots.ts';
+test('ratios du bâtiment calculés sur les cumuls et séparation des espèces',()=>{
+ const a={...lot,batiment:'A',espece:'poulet'};
+ const b={...a,initial:100,morts:30,livres:60,poids:90,resultat:-50,aliment:90};
+ const groupes=grouperBatiments([a,b,{...a,espece:'pintade'},{...a,batiment:'B'},{...a,espece:undefined}]);
+ assert.equal(groupes.length,4);
+ const g=groupes.find(x=>x.lignes.length===2);
+ assert.equal(g.bilan.mortalite,50/1100*100);
+ assert.equal(g.bilan.livraison,560/1100*100);
+ assert.equal(g.bilan.poidsMoyen,1090/560);
+ assert.equal(g.bilan.margeSujet,950/560);
+ assert.equal(g.bilan.alimentKg,590/1090);
+});
+test('les montants partiels et ratios sans base restent indisponibles',()=>{
+ const bilan=bilanProduction([lot,{...lot,resultat:null,aliment:null}]);
+ assert.equal(bilan.margeSujet,null);assert.equal(bilan.alimentKg,null);
+ assert.equal(bilan.mortalite,2);
+ for(const key of ['mortalite','livraison','poidsMoyen','margeSujet','alimentKg'])assert.equal(bilanProduction([])[key],null);
+ assert.equal(bilanProduction([{...lot,resultat:0}]).margeSujet,0);
+});

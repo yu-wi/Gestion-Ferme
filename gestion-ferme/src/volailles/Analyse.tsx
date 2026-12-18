@@ -2,7 +2,8 @@ import { ActionIcon } from '../components/ActionButton';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import ComparaisonLots from "./ComparaisonLots";
+import { BilanSica, Batiments, FiltresSica } from "./ProductionSica";
+import ComparaisonLots, { AideComparaison } from "./ComparaisonLots";
 import { chargerComparaison } from "./chargerComparaison";
 import { chargerPages } from "./chargerPages";
 import toast from "react-hot-toast";
@@ -19,6 +20,7 @@ type SourceAnalyse = "sica" | "direct";
 type EspeceDirecte = "poulet" | "pintade";
 
 type LotAnalyse = {
+  species?: string; espece?: string;
   id: string;
   nom: string;
   quantite: number;
@@ -107,6 +109,7 @@ export default function Analyse() {
   const [consommations, setConsommations] = useState<Map<string, number>>(new Map());
   const [estimations, setEstimations] = useState<Set<string>>(new Set());
   const [erreur, setErreur] = useState(false);
+  const [seuil,setSeuil]=useState<number>();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -141,6 +144,7 @@ export default function Analyse() {
         if (source === "sica") {
           const comparaison = await chargerComparaison(lotsData, chargesNormalisees);
           if (!active) return;
+          setSeuil(comparaison.seuil);
           setCharges(comparaison.charges);
           setConsommations(comparaison.consommations);
           setEstimations(comparaison.estimations);
@@ -265,7 +269,7 @@ export default function Analyse() {
       (!especeDirecte || lot.espece === especeDirecte) &&
       (!terme ||
         lot.nom.toLowerCase().includes(terme) ||
-        lot.groupe.toLowerCase().includes(terme))
+        (lot.groupe || "").toLowerCase().includes(terme))
   );
   const chargesConnues = (id: string) => new Set(charges.filter(charge => charge.lot_id === id).map(charge => charge.type_charge));
   const chargesCompletes = (id: string) => ["aliment", "achat_poussins", "ramassage", "livraison"].every(type => chargesConnues(id).has(type));
@@ -280,11 +284,118 @@ export default function Analyse() {
 
   if (erreur) return <p className="analysis-empty" role="alert">Les données n’ont pas pu être chargées. Rechargez la page pour réessayer.</p>;
 
+  const productionSica = source === "sica" && onglet === "production";
+  const reset = () => {
+    setBatiment("");
+    setDateDebut("");
+    setDateFin("");
+    setLotFiltreId("");
+    setRecherche("");
+  };
+  const choixLot = (
+    <select
+      aria-label="Sélection du lot"
+      value={lotFiltreId}
+      onChange={(event) => setLotFiltreId(event.target.value)}
+    >
+      <option value="">Tous les lots</option>
+      {lignes.map((lot) => (
+        <option key={lot.id} value={lot.id}>
+          {lot.nom}
+        </option>
+      ))}
+    </select>
+  );
+  const chercher = (
+    <input
+      aria-label={source === "sica" ? "Recherche par lot ou bâtiment" : "Recherche par lot ou emplacement"}
+      type="search"
+      value={recherche}
+      onChange={(event) => setRecherche(event.target.value)}
+      placeholder={
+        source === "direct" ? "Rechercher un lot ou un emplacement..." : "Rechercher un lot ou un bâtiment..."
+      }
+    />
+  );
+  const filtresLots = productionSica ? (
+    <>
+      <label>Lot{choixLot}</label>
+      <label className="sp-search">Recherche{chercher}</label>
+    </>
+  ) : (
+    <>
+      {choixLot}{" "}
+      {source === "direct" && (
+        <select
+          value={especeDirecte}
+          onChange={(event) => setEspeceDirecte(event.target.value as "" | EspeceDirecte)}
+        >
+          <option value="">Toutes espèces</option>
+          <option value="poulet">Poulets</option>
+          <option value="pintade">Pintades</option>
+        </select>
+      )}
+      {chercher}
+    </>
+  );
+  const filtresBatiment = (
+    <>
+      <label>
+        Bâtiment
+        <select value={batiment} onChange={(event) => setBatiment(event.target.value)}>
+          <option value="">Tous les bâtiments</option>
+          {[...new Set(lotsSica.map((lot) => lot.batiment).filter(Boolean))].sort().map((nom) => (
+            <option key={nom}>{nom}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Arrivée à partir du
+        <input type="date" value={dateDebut} onChange={(event) => setDateDebut(event.target.value)} />
+      </label>
+      <label>
+        Arrivée jusqu’au
+        <input type="date" value={dateFin} onChange={(event) => setDateFin(event.target.value)} />
+      </label>
+      <button type="button" onClick={reset}>
+        Réinitialiser les filtres
+      </button>
+    </>
+  );
+  const comparables =
+    source === "sica"
+      ? lignesAffichees.map((lot) => {
+          const original = lotsSica.find((item) => item.id === lot.id);
+          return {
+            espece: original?.espece || original?.species,
+            id: lot.id,
+            nom: lot.nom,
+            batiment: lot.groupe,
+            date: original?.date_arrivee || "",
+            dateFin:
+              original?.livraisons
+                .map((livraison) => livraison.date)
+                .filter(Boolean)
+                .sort()
+                .at(-1) || null,
+            estime: estimations.has(lot.id),
+            incomplet: !chargesCompletes(lot.id),
+            resultat: chargesCompletes(lot.id) ? lot.resultatCalcule : null,
+            aliment: chargesConnues(lot.id).has("aliment") ? lot.chargeAliments : null,
+            livres: lot.quantiteLivree,
+            poids: lot.total_poids_livre,
+            morts: lot.nb_morts,
+            initial: lot.quantite,
+            consommation: consommations.get(lot.id) ?? null,
+          };
+        })
+      : [];
+
   return (
-    <div className="analysis-page">
+    <div className={productionSica ? "analysis-page sp" : "analysis-page"}>
       <PageHeader
         icon="analyse"
-        title={<>Analyse {titreSource}</>}
+        title={productionSica ? "Analyse des lots SICA" : <>Analyse {titreSource}</>}
         subtitle={
           source === "direct"
             ? "Comparez les lots clôturés par espèce."
@@ -292,56 +403,83 @@ export default function Analyse() {
         }
       />
 
-
-
-
-
       <section className={`analysis-toolbar analysis-toolbar-${source}`}>
         <div className="analysis-tabs">
-          <button type="button" className={onglet === "production" ? "analysis-tab-active" : ""} onClick={() => prochainOnglet("production")}><PageIcon name="analyse" /> Production</button>
-          <button type="button" className={onglet === "economie" ? "analysis-tab-active" : ""} onClick={() => prochainOnglet("economie")}><ActionIcon name="money" /> Économie</button>
+          <button
+            type="button"
+            className={onglet === "production" ? "analysis-tab-active" : ""}
+            onClick={() => prochainOnglet("production")}
+          >
+            <PageIcon name="analyse" /> Production
+          </button>
+          <button
+            type="button"
+            className={onglet === "economie" ? "analysis-tab-active" : ""}
+            onClick={() => prochainOnglet("economie")}
+          >
+            <ActionIcon name="money" /> Économie
+          </button>
         </div>
-        <select value={lotFiltreId} onChange={(event) => setLotFiltreId(event.target.value)}>
-          <option value="">Tous les lots</option>
-          {lignes.map((lot) => <option key={lot.id} value={lot.id}>{lot.nom}</option>)}
-        </select>
-        {source === "direct" && (
-          <select value={especeDirecte} onChange={(event) => setEspeceDirecte(event.target.value as "" | EspeceDirecte)}>
-            <option value="">Toutes espèces</option>
-            <option value="poulet">Poulets</option>
-            <option value="pintade">Pintades</option>
-          </select>
-        )}
-        <input type="search" value={recherche} onChange={(event) => setRecherche(event.target.value)} placeholder={source === "direct" ? "Rechercher un lot ou un emplacement..." : "Rechercher un lot ou un bâtiment..."} />
+        {!productionSica && filtresLots}
       </section>
-
-      {source === "sica" && <>
-        <section className="comparison-filters" aria-label="Filtres de comparaison">
-          <label>Bâtiment<select value={batiment} onChange={event => setBatiment(event.target.value)}><option value="">Tous les bâtiments</option>
-            {[...new Set(lotsSica.map(lot => lot.batiment).filter(Boolean))].sort().map(nom => <option key={nom}>{nom}</option>)}
-          </select></label>
-          <label>Arrivée à partir du<input type="date" value={dateDebut} onChange={event => setDateDebut(event.target.value)} /></label>
-          <label>Arrivée jusqu’au<input type="date" value={dateFin} onChange={event => setDateFin(event.target.value)} /></label>
-          <button type="button" onClick={() => { setBatiment(""); setDateDebut(""); setDateFin(""); setLotFiltreId(""); setRecherche(""); }}>Réinitialiser les filtres</button>
-        </section>
-        {datesInvalides && <p role="alert">La date de début doit précéder la date de fin.</p>}
-        {!!lignesAffichees.length && <ComparaisonLots lots={lignesAffichees.map(lot => ({
-          id: lot.id, nom: lot.nom, batiment: lot.groupe,
-          date: lotsSica.find(item => item.id === lot.id)?.date_arrivee || "",
-          dateFin: lotsSica.find(item => item.id === lot.id)?.livraisons.map(livraison => livraison.date).filter(Boolean).sort().at(-1) || null,
-          estime: estimations.has(lot.id), incomplet: !chargesCompletes(lot.id), resultat: chargesCompletes(lot.id) ? lot.resultatCalcule : null, aliment: chargesConnues(lot.id).has("aliment") ? lot.chargeAliments : null,
-          livres: lot.quantiteLivree, poids: lot.total_poids_livre, morts: lot.nb_morts, initial: lot.quantite,
-          consommation: consommations.get(lot.id) ?? null,
-        }))} />}
-        {lignesAffichees.some(lot => estimations.has(lot.id)) && <p className="history-charge-note">Les résultats ci-dessous incluent des charges estimées à valider dans les fiches des lots concernés.</p>}
-      </>}
-
-      {!lignesAffichees.length ? (
-        <div className="analysis-empty">Aucun lot ne correspond à cette recherche.</div>
-      ) : onglet === "production" ? (
-        <AnalyseProduction lignes={lignesAffichees} source={source} />
+      {productionSica ? (
+        <>
+          <FiltresSica total={lignesAffichees.length}>
+            {filtresLots}
+            {filtresBatiment}
+          </FiltresSica>
+          {datesInvalides ? (
+            <p role="alert">La date de début doit précéder la date de fin.</p>
+          ) : !comparables.length ? (
+            <div className="analysis-empty">Aucun lot ne correspond à ces filtres.</div>
+          ) : (
+            seuil !== undefined && (
+              <>
+                <BilanSica
+                  lots={comparables}
+                  retenue={somme(lignesAffichees, "quantiteRetenue")}
+                  seuil={seuil}
+                />
+                <ComparaisonLots lots={comparables} seuil={seuil} />
+                <Batiments lots={comparables} seuil={seuil} />
+                <details className="sp-panel sp-detail">
+                  <summary>
+                    Détail de production par lot · {comparables.length}
+                    <PageIcon name="chevron" />
+                  </summary>
+                  <TableauLots lignes={lignesAffichees} mode="production" source="sica" />
+                </details>
+                <AideComparaison production />
+              </>
+            )
+          )}
+        </>
       ) : (
-        <AnalyseEconomie lignes={lignesAffichees} source={source} />
+        <>
+          {source === "sica" && (
+            <>
+              <section className="comparison-filters" aria-label="Filtres de comparaison">
+                {filtresBatiment}
+              </section>
+              {datesInvalides && <p role="alert">La date de début doit précéder la date de fin.</p>}
+              {!!lignesAffichees.length && <ComparaisonLots lots={comparables} />}
+              {lignesAffichees.some((lot) => estimations.has(lot.id)) && (
+                <p className="history-charge-note">
+                  Les résultats ci-dessous incluent des charges estimées à valider dans les fiches des lots
+                  concernés.
+                </p>
+              )}
+            </>
+          )}
+
+          {!lignesAffichees.length ? (
+            <div className="analysis-empty">Aucun lot ne correspond à cette recherche.</div>
+          ) : onglet === "production" ? (
+            <AnalyseProduction lignes={lignesAffichees} source={source} />
+          ) : (
+            <AnalyseEconomie lignes={lignesAffichees} source={source} />
+          )}
+        </>
       )}
     </div>
   );

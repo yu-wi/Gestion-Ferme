@@ -1,0 +1,499 @@
+.analysis-page.sp {
+  --ink: #0f172a;
+  --muted: var(--ferme-secondaire);
+  --line: var(--ferme-bordure);
+  --blue: var(--ferme-action);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  container-type: inline-size;
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.sp [data-color='red'] {
+  --tone: var(--ferme-alerte);
+}
+.sp [data-color='blue'] {
+  --tone: var(--blue);
+}
+.sp [data-color='green'] {
+  --tone: var(--ferme-validation);
+}
+.sp [data-color='orange'] {
+  --tone: var(--ferme-attente);
+}
+.sp [data-color='violet'] {
+  --tone: var(--ferme-planning);
+}
+.sp [data-color='grey'] {
+  --tone: var(--muted);
+}
+.sp > :is(.page-header, .analysis-toolbar, .comparison-lots, .comparison-help) {
+  margin: 0;
+}
+.sp .analysis-toolbar {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.sp .analysis-tabs {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.sp .analysis-tabs button {
+  font-size: 14px;
+  min-height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.sp .analysis-tabs .analysis-tab-active {
+  background: #eff6ff;
+  color: var(--blue);
+  box-shadow: inset 0 -2px var(--blue);
+}
+.sp :is(.sp-panel, .comparison-lots, .comparison-help) {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 14px;
+  min-width: 0;
+  box-shadow: 0 2px 6px #0f172a04;
+}
+.sp :is(h2, summary) {
+  color: var(--ink);
+  font-weight: 600;
+  margin: 0;
+}
+.sp small,
+.sp .comparison-scope,
+.sp .comparison-extra,
+.sp .comparison-help p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.sp .sp-filter {
+  padding: 10px 14px;
+}
+.sp #sp-controls {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.sp #sp-controls > :is(select, label, input) {
+  flex: 1 1 124px;
+}
+.sp #sp-controls > label.sp-search {
+  flex: 1.8 1 190px;
+}
+.sp :is(.sp-filter, .comparison-heading) label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.sp :is(.sp-filter, .comparison-heading) :is(input, select, button) {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  min-width: 0;
+  max-width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.sp .sp-filter button,
+.sp #sp-controls > b {
+  color: var(--blue);
+  font-weight: 600;
+}
+.sp #sp-controls > b {
+  line-height: 38px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.sp .sp-disclosure {
+  display: none;
+}
+.sp .sp-cards,
+.sp .sp-charts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.sp .sp-cards article,
+.sp .sp-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sp .sp-panel i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: color-mix(in srgb, var(--tone) 9%, white);
+  border-radius: 10px;
+  color: var(--tone);
+}
+.sp i svg {
+  width: 21px;
+  height: 21px;
+}
+.sp .sp-cards strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(20px, 2cqw, 26px);
+  font-weight: 700;
+}
+.sp .sp-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 8px 20px;
+  margin-top: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sp .sp-strip b {
+  margin-left: 8px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.sp .sp-summary p {
+  margin: 4px 0 0;
+}
+.sp .sp-summary ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  list-style: disc;
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--ink);
+}
+.sp .sp-summary li::marker {
+  color: var(--tone);
+}
+.sp .sp-charts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sp .sp-panel > small {
+  display: block;
+  margin: 4px 0 12px;
+}
+.sp .sp-bar {
+  display: grid;
+  grid-template-columns: minmax(56px, 17%) 1fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sp .sp-bar:hover,
+.sp .sp-bar:focus-visible,
+.sp tbody tr:hover {
+  background: #f8fafc;
+}
+.sp .sp-axis {
+  height: 10px;
+  position: relative;
+  background: #f1f5f9;
+  border-radius: 4px;
+  margin-right: 88px;
+}
+.sp .sp-bar.signed .sp-axis {
+  margin-left: 88px;
+}
+.sp .sp-axis > span {
+  position: absolute;
+  top: -4px;
+  height: 18px;
+  border-left: 1px solid #94a3b8;
+}
+.sp .sp-axis > div {
+  position: absolute;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tone);
+}
+.sp .sp-axis strong {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 0 6px;
+  color: var(--tone);
+  font-weight: 650;
+}
+.sp .comparison-controls label {
+  flex: 1 1 auto;
+}
+.sp .comparison-scope {
+  margin: 8px 0 0;
+}
+.sp .comparison-extra {
+  accent-color: var(--blue);
+}
+.sp .analysis-table :is(td, th) {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.sp .analysis-table th {
+  background: #f8fafc;
+  color: var(--muted);
+}
+.sp .analysis-table th[aria-sort] {
+  color: var(--blue);
+}
+.sp .analysis-table :is(td, th):not(:first-child) {
+  text-align: right;
+}
+.sp .analysis-table td:first-child a,
+.sp .comparison-mobile-cards a,
+.sp .analysis-detail a {
+  color: var(--blue);
+}
+.sp .comparison-table-wrap td small {
+  display: inline;
+  margin-left: 10px;
+  font-size: 12px;
+}
+.sp .analysis-table :is(.analysis-green, .analysis-orange) {
+  color: var(--ink) !important;
+}
+.sp .sp-buildings details {
+  border-top: 1px solid var(--line);
+}
+.sp summary,
+.sp .sp-buildings a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+  list-style: none;
+}
+.sp summary::-webkit-details-marker {
+  display: none;
+}
+.sp summary > svg,
+.sp-disclosure svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--blue);
+  transform: rotate(90deg);
+}
+.sp details[open] > summary > svg,
+.sp-disclosure[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+.sp .sp-buildings summary > span {
+  width: 25%;
+  overflow-wrap: anywhere;
+}
+.sp .sp-buildings summary small {
+  display: block;
+  font-weight: 400;
+}
+.sp .sp-buildings summary {
+  padding: 7px 0;
+}
+.sp .sp-buildings summary .sp-bar {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.sp .sp-buildings summary .sp-bar > b,
+.sp .analysis-detail h2 {
+  display: none;
+}
+.sp .sp-buildings a {
+  padding: 0 14px 0 28px;
+  background: #f8fafc;
+  justify-content: space-between;
+  color: var(--blue);
+  font-size: 13px;
+}
+.sp .sp-buildings a b {
+  color: var(--ink);
+}
+.sp :is(.sp-detail, .comparison-help) {
+  padding: 5px 16px;
+}
+.sp :is(.sp-detail, .comparison-help) > summary {
+  justify-content: space-between;
+  font-size: 16px;
+}
+.sp .comparison-help summary:after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid var(--blue);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: 5px;
+}
+.sp .comparison-help[open] summary:after {
+  transform: rotate(225deg);
+}
+.sp .comparison-help p {
+  margin: 6px 0 12px;
+  line-height: 1.6;
+}
+.sp .analysis-detail {
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0 0 10px;
+  min-width: 0;
+}
+.sp .analysis-detail .analysis-table-wrap {
+  display: block;
+  overflow-x: auto;
+}
+.sp .analysis-detail .analysis-mobile-list {
+  display: none;
+}
+@container (max-width:950px) {
+  .sp .sp-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sp .sp-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:660px) {
+  .sp .sp-filter {
+    padding: 4px 10px;
+  }
+  .sp .sp-filter .sp-disclosure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    border: 0;
+  }
+  .sp #sp-controls:not(.sp-open) {
+    display: none;
+  }
+  .sp #sp-controls {
+    padding: 6px 0;
+  }
+  .sp :is(.sp-filter, .comparison-heading) :is(input, select, button) {
+    height: 44px;
+    font-size: 14px;
+  }
+  .sp .sp-cards article {
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px;
+  }
+  .sp .sp-cards {
+    gap: 7px;
+  }
+  .sp .sp-panel i {
+    width: 28px;
+    height: 28px;
+  }
+  .sp .sp-strip {
+    display: grid;
+    justify-content: stretch;
+    gap: 4px;
+  }
+  .sp .sp-strip span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .sp .sp-summary {
+    display: block;
+  }
+  .sp .sp-summary i {
+    float: left;
+    margin-right: 8px;
+  }
+  .sp .sp-summary p {
+    clear: both;
+    padding-top: 5px;
+  }
+  .sp .sp-bar {
+    font-size: 12px;
+    gap: 4px;
+    grid-template-columns: 48px 1fr;
+  }
+  .sp .sp-axis {
+    margin-right: 68px;
+  }
+  .sp .sp-bar.signed .sp-axis {
+    margin-left: 68px;
+  }
+  .sp .sp-buildings summary {
+    flex-wrap: wrap;
+  }
+  .sp .sp-buildings summary > span {
+    width: calc(100% - 32px);
+  }
+  .sp .sp-buildings summary small {
+    display: inline;
+    margin-left: 10px;
+  }
+  .sp .sp-buildings summary .sp-bar {
+    flex-basis: 100%;
+    padding: 7px 0;
+  }
+  .sp .comparison-controls {
+    width: 100%;
+    min-width: 0;
+  }
+  .sp .analysis-tabs button {
+    padding-inline: 10px;
+  }
+  .sp .analysis-table {
+    min-width: 810px;
+  }
+}
+.sp .sp-bar {
+  position: relative;
+}
+.sp .sp-bar:is(:hover, :focus-visible)::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 2;
+  bottom: 100%;
+  left: 0;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  pointer-events: none;
+  color: white;
+  background: #183247;
+  font-size: 12px;
+  font-weight: 500;
+}
+.sp .comparison-lots :is(td, dd).sp-risk {
+  color: var(--ferme-alerte);
+  font-weight: 600;
+}
+.sp .comparison-expanded th:nth-child(n + 4) {
+  color: var(--ferme-planning);
+}
+.sp .sp-filter label > * {
+  width: 100%;
+}

@@ -11,7 +11,8 @@ export async function chargerComparaison(
 ) {
   const consommations = new Map<string, number>();
   const estimations = new Set<string>();
-  if (!lots.length) return { charges: [], consommations, estimations };
+  const seuilParDefaut = 15; // Même valeur de repli que le résumé volailles
+  if (!lots.length) return { charges: [], consommations, estimations, seuil: seuilParDefaut };
   const [conso, refs, reglages, snapshots] = await Promise.all([
     chargerPages((debut, fin) => supabase.from('consommations_aliment').select('lot_id, feed_type, quantite_kg')
       .in('lot_id', lots.map(lot => lot.id)).order('id').range(debut, fin)),
@@ -32,5 +33,6 @@ export async function chargerComparaison(
     return calculerChargesLot(enregistrees, lot.livraisons, cout, snapshot?.tarifs ?? tarifs)
       .map(charge => ({ ...charge, lot_id: lot.id }));
   });
-  return { charges: calculees, consommations, estimations };
+  const seuil = Number(reglages.data?.find(r => r.key === 'mortality_alert_threshold')?.value);
+  return { charges: calculees, consommations, estimations, seuil: Number.isFinite(seuil) ? seuil : seuilParDefaut };
 }

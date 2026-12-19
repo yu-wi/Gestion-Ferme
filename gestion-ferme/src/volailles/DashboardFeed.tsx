@@ -208,7 +208,6 @@ export default function DashboardFeed() {
   const [consommationSecondType, setConsommationSecondType] = useState("");
   const [consommationSecondSacs, setConsommationSecondSacs] = useState("");
   const [afficherDeuxiemeAliment, setAfficherDeuxiemeAliment] = useState(false);
-  const [consommationNote, setConsommationNote] = useState("");
   const [consommationEnModification, setConsommationEnModification] =
     useState<Consommation | null>(null);
 
@@ -721,7 +720,6 @@ export default function DashboardFeed() {
       date: consommationDate,
       feed_type: consommationType,
       quantite_kg: nombreSacs * POIDS_SAC_KG,
-      note: consommationNote.trim() || null,
     };
     const valeurs = directConsumptionReady ? {
       lot_id:
@@ -752,13 +750,11 @@ export default function DashboardFeed() {
         date: consommationDate,
         feed_type: consommationSecondType,
         quantite_kg: nombreSecondSacs * POIDS_SAC_KG,
-        note: consommationNote.trim() || null,
       } : {
         lot_id: lotConsommationSelectionne?.id || null,
         date: consommationDate,
         feed_type: consommationSecondType,
         quantite_kg: nombreSecondSacs * POIDS_SAC_KG,
-        note: consommationNote.trim() || null,
       }
       : null;
     const resultat = consommationEnModification
@@ -807,7 +803,6 @@ export default function DashboardFeed() {
       setConsommationSecondType("");
       setConsommationSecondSacs("");
       setAfficherDeuxiemeAliment(false);
-      setConsommationNote("");
       setConsommationEnModification(null);
       setConsommationModalOpen(false);
       toast.success(
@@ -911,7 +906,6 @@ export default function DashboardFeed() {
     setConsommationSecondType("");
     setConsommationSecondSacs("");
     setAfficherDeuxiemeAliment(false);
-    setConsommationNote(item.note || "");
     setConsommationModalOpen(true);
   };
 
@@ -923,7 +917,6 @@ export default function DashboardFeed() {
     setConsommationSecondType("");
     setConsommationSecondSacs("");
     setAfficherDeuxiemeAliment(false);
-    setConsommationNote("");
   };
 
   const modifierLivraison = (item: LivraisonStock) => {
@@ -1959,9 +1952,6 @@ export default function DashboardFeed() {
                 )}
               </div>
             )}
-            <div className="poultry-form-stack feed-note-field">
-              <label>Note facultative<input type="text" value={consommationNote} onChange={(event) => setConsommationNote(event.target.value)} /></label>
-            </div>
         </ActionModal>
       )}
 

@@ -4969,7 +4969,6 @@
 .feed-suggestion strong { font-size: 11px; }
 .feed-suggestion span { margin-top: 3px; font-size: 9px; }
 .feed-suggestion button { border: 0; border-radius: 6px; padding: 8px 10px; color: white; background: #246bc0; font-size: 10px; font-weight: 750; }
-.feed-note-field { margin-top: 16px; }
 
 .feed-reference-modal { max-width: 1050px; }
 .feed-reference-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }

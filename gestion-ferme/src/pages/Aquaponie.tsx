@@ -89,7 +89,6 @@ const emptyBasinForm = {
   water_capacity_l: "",
   water_current_l: "",
   status: "stable" as BasinStatus,
-  notes: "",
 };
 
 
@@ -97,7 +96,6 @@ const emptyTankForm = {
   name: "",
   water_capacity_l: "",
   water_current_l: "",
-  notes: "",
 };
 
 const emptyCultureForm = {
@@ -108,7 +106,6 @@ const emptyCultureForm = {
   expected_harvest_at: "",
   quantity: "",
   status: "croissance" as CultureStatus,
-  notes: "",
 };
 
 const emptyHarvestForm = {
@@ -117,7 +114,6 @@ const emptyHarvestForm = {
   weight_kg: "",
   destination: "vente" as HarvestDestination,
   value_eur: "",
-  notes: "",
 };
 
 
@@ -205,7 +201,6 @@ export default function Aquaponie() {
         water_capacity_l: bassin.water_capacity_l == null ? "" : String(bassin.water_capacity_l),
         water_current_l: bassin.water_current_l == null ? "" : String(bassin.water_current_l),
         status: bassin.status,
-        notes: bassin.notes || "",
       });
     } else {
       setEditingId(null);
@@ -221,7 +216,6 @@ export default function Aquaponie() {
         name: cuve.name,
         water_capacity_l: cuve.water_capacity_l == null ? "" : String(cuve.water_capacity_l),
         water_current_l: cuve.water_current_l == null ? "" : String(cuve.water_current_l),
-        notes: cuve.notes || "",
       });
     } else {
       setEditingId(null);
@@ -248,7 +242,6 @@ export default function Aquaponie() {
         expected_harvest_at: culture.expected_harvest_at || "",
         quantity: culture.quantity == null ? "" : String(culture.quantity),
         status: culture.status,
-        notes: culture.notes || "",
       });
     } else {
       setEditingId(null);
@@ -266,7 +259,6 @@ export default function Aquaponie() {
         weight_kg: String(harvest.weight_kg || ""),
         destination: harvest.destination,
         value_eur: harvest.value_eur == null ? "" : String(harvest.value_eur),
-        notes: harvest.notes || "",
       });
     } else {
       setEditingId(null);
@@ -288,7 +280,6 @@ export default function Aquaponie() {
       water_capacity_l: toNumberOrNull(basinForm.water_capacity_l),
       water_current_l: toNumberOrNull(basinForm.water_current_l),
       status: basinForm.status,
-      notes: basinForm.notes.trim() || null,
     };
     const request = editingId
       ? supabase.from("aquaponie_basins").update(payload).eq("id", editingId).select().single()
@@ -314,7 +305,6 @@ export default function Aquaponie() {
       name: tankForm.name.trim(),
       water_capacity_l: toNumberOrNull(tankForm.water_capacity_l),
       water_current_l: toNumberOrNull(tankForm.water_current_l),
-      notes: tankForm.notes.trim() || null,
     };
     const request = editingId
       ? supabase.from("aquaponie_tanks").update(payload).eq("id", editingId).select().single()
@@ -346,7 +336,6 @@ export default function Aquaponie() {
       quantity: toNumberOrNull(cultureForm.quantity),
       growth_percent: editingId ? cultures.find((culture) => culture.id === editingId)?.growth_percent || 0 : 0,
       status: cultureForm.status,
-      notes: cultureForm.notes.trim() || null,
     };
     const request = editingId
       ? supabase.from("aquaponie_cultures").update(payload).eq("id", editingId).select().single()
@@ -374,7 +363,6 @@ export default function Aquaponie() {
       weight_kg: Number(harvestForm.weight_kg) || 0,
       destination: harvestForm.destination,
       value_eur: toNumberOrNull(harvestForm.value_eur),
-      notes: harvestForm.notes.trim() || null,
     };
     const request = editingId
       ? supabase.from("aquaponie_harvests").update(payload).eq("id", editingId).select().single()
@@ -584,7 +572,6 @@ export default function Aquaponie() {
             <label>Capacité eau (L)<input type="number" min="0" step="1" value={basinForm.water_capacity_l} onChange={(event) => setBasinForm({ ...basinForm, water_capacity_l: event.target.value })} /></label>
             <label>Quantité eau réelle (L)<input type="number" min="0" step="1" value={basinForm.water_current_l} onChange={(event) => setBasinForm({ ...basinForm, water_current_l: event.target.value })} /></label>
             <label>État<select value={basinForm.status} onChange={(event) => setBasinForm({ ...basinForm, status: event.target.value as BasinStatus })}><option value="stable">Stable</option><option value="surveillance">À surveiller</option><option value="probleme">Problème</option></select></label>
-            <label className="aquaponie-field-wide">Note<textarea value={basinForm.notes} onChange={(event) => setBasinForm({ ...basinForm, notes: event.target.value })} /></label>
           </div>
           <ModalActions onSave={saveBasin} onCancel={closeModal} saving={saving} />
         </AquaModal>
@@ -596,7 +583,6 @@ export default function Aquaponie() {
             <label>Nom<input value={tankForm.name} onChange={(event) => setTankForm({ ...tankForm, name: event.target.value })} placeholder="Ex. Citerne réserve 1" /></label>
             <label>Capacité eau (L)<input type="number" min="0" step="1" value={tankForm.water_capacity_l} onChange={(event) => setTankForm({ ...tankForm, water_capacity_l: event.target.value })} /></label>
             <label>Quantité eau réelle (L)<input type="number" min="0" step="1" value={tankForm.water_current_l} onChange={(event) => setTankForm({ ...tankForm, water_current_l: event.target.value })} /></label>
-            <label className="aquaponie-field-wide">Note<textarea value={tankForm.notes} onChange={(event) => setTankForm({ ...tankForm, notes: event.target.value })} /></label>
           </div>
           <ModalActions onSave={saveTank} onCancel={closeModal} saving={saving} />
         </AquaModal>
@@ -617,7 +603,6 @@ export default function Aquaponie() {
             <label>Récolte prévue<input type="date" value={cultureForm.expected_harvest_at} onChange={(event) => setCultureForm({ ...cultureForm, expected_harvest_at: event.target.value })} /></label>
             <label>Quantité<input type="number" value={cultureForm.quantity} onChange={(event) => setCultureForm({ ...cultureForm, quantity: event.target.value })} /></label>
             <label>Statut<select value={cultureForm.status} onChange={(event) => setCultureForm({ ...cultureForm, status: event.target.value as CultureStatus })}><option value="semis">Semis</option><option value="croissance">Croissance</option><option value="pret">Prêt à récolter</option><option value="recolte">Récolté</option></select></label>
-            <label className="aquaponie-field-wide">Note<textarea value={cultureForm.notes} onChange={(event) => setCultureForm({ ...cultureForm, notes: event.target.value })} /></label>
           </div>
           <ModalActions onSave={saveCulture} onCancel={closeModal} saving={saving} />
         </AquaModal>
@@ -631,7 +616,6 @@ export default function Aquaponie() {
             <label>Poids (kg)<input type="number" step="0.01" value={harvestForm.weight_kg} onChange={(event) => setHarvestForm({ ...harvestForm, weight_kg: event.target.value })} /></label>
             <label>Destination<select value={harvestForm.destination} onChange={(event) => setHarvestForm({ ...harvestForm, destination: event.target.value as HarvestDestination })}><option value="vente">Vente</option><option value="autoconsommation">Autoconsommation</option><option value="perte">Perte</option></select></label>
             <label>Valeur (€)<input type="number" step="0.01" value={harvestForm.value_eur} onChange={(event) => setHarvestForm({ ...harvestForm, value_eur: event.target.value })} /></label>
-            <label className="aquaponie-field-wide">Note<textarea value={harvestForm.notes} onChange={(event) => setHarvestForm({ ...harvestForm, notes: event.target.value })} /></label>
           </div>
           <ModalActions onSave={saveHarvest} onCancel={closeModal} saving={saving} />
         </AquaModal>

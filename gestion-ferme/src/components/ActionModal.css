@@ -147,7 +147,7 @@ body .action-window :is(.poultry-form-stack, .water-product-form, .direct-sale-p
 }
 body
   .action-window
-  :is(.feed-note-field, .feed-transition-lines, .direct-sale-product-lines, .feed-suggestion) {
+  :is(.feed-transition-lines, .direct-sale-product-lines, .feed-suggestion) {
   margin-top: 14px;
 }
 body .action-window[data-size='compact'] .poultry-form-grid > label:first-child {

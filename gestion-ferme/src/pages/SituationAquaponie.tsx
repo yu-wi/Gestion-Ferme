@@ -171,7 +171,6 @@ export default function SituationAquaponie({
                   <p>
                     Eau · {nombre(bassin.water_current_l, ' L')} / {nombre(bassin.water_capacity_l, ' L')}
                   </p>
-                  <p>{bassin.notes}</p>
                   <Link to="/aquaponie?onglet=bassins">Gestion des bassins</Link>
                 </AquaModal>
               )}

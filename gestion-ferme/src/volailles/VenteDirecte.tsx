@@ -200,12 +200,10 @@ export default function VenteDirecte() {
     arrival_date: todayIso(),
     initial_quantity: "",
     location: "",
-    notes: "",
   });
   const [customerForm, setCustomerForm] = useState({
     name: "",
     phone: "",
-    notes: "",
   });
   const [orderForm, setOrderForm] = useState({
     customer_id: "",
@@ -457,7 +455,6 @@ export default function VenteDirecte() {
         ? initialQuantity - usedSubjects
         : initialQuantity,
       location: lotForm.location.trim() || null,
-      notes: lotForm.notes.trim() || null,
     };
     const { error } = editingLotId
       ? await supabase.from("direct_sale_lots").update(payload).eq("id", editingLotId)
@@ -475,7 +472,6 @@ export default function VenteDirecte() {
         arrival_date: todayIso(),
         initial_quantity: "",
         location: "",
-        notes: "",
       });
       await loadData();
     }
@@ -491,7 +487,6 @@ export default function VenteDirecte() {
     const payload = {
       name: customerForm.name.trim(),
       phone: customerForm.phone.trim() || null,
-      notes: customerForm.notes.trim() || null,
     };
     const { error } = editingCustomerId
       ? await supabase.from("direct_sale_customers").update(payload).eq("id", editingCustomerId)
@@ -503,7 +498,7 @@ export default function VenteDirecte() {
       toast.success(editingCustomerId ? "Client modifié." : "Client enregistré.");
       setCustomerModal(false);
       setEditingCustomerId("");
-      setCustomerForm({ name: "", phone: "", notes: "" });
+      setCustomerForm({ name: "", phone: "" });
       await loadData();
     }
     setSaving(false);
@@ -519,7 +514,6 @@ export default function VenteDirecte() {
             arrival_date: lot.arrival_date,
             initial_quantity: String(lot.initial_quantity),
             location: lot.location || "",
-            notes: lot.notes || "",
           }
         : {
             name: "",
@@ -527,7 +521,6 @@ export default function VenteDirecte() {
             arrival_date: todayIso(),
             initial_quantity: "",
             location: "",
-            notes: "",
           }
     );
     setLotModal(true);
@@ -538,7 +531,6 @@ export default function VenteDirecte() {
     setCustomerForm({
       name: customer?.name || "",
       phone: customer?.phone || "",
-      notes: customer?.notes || "",
     });
     setCustomerModal(true);
   };
@@ -610,7 +602,7 @@ export default function VenteDirecte() {
         target_weight: line.target_weight ? Number(line.target_weight) : null,
         pricing_mode: line.pricing_mode,
         unit_price: Number(line.unit_price) || 0,
-        notes: orderForm.notes.trim() || null,
+        notes: orderForm.notes || null,
       }))
     );
     if (error) {
@@ -1461,7 +1453,6 @@ export default function VenteDirecte() {
             <label>Date d’arrivée<input type="date" aria-required="true" value={lotForm.arrival_date} onChange={(event) => setLotForm({ ...lotForm, arrival_date: event.target.value })} /></label>
             <label>Effectif initial<input type="number" min="1" aria-required="true" value={lotForm.initial_quantity} onChange={(event) => setLotForm({ ...lotForm, initial_quantity: event.target.value })} placeholder="Ex. 80" /></label>
             <label className="direct-sale-field-wide">Emplacement<input value={lotForm.location} onChange={(event) => setLotForm({ ...lotForm, location: event.target.value })} placeholder="Ex. Parc 1" /></label>
-            <label className="direct-sale-field-wide">Note<textarea value={lotForm.notes} onChange={(event) => setLotForm({ ...lotForm, notes: event.target.value })} /></label>
           </div>
           <ModalActions saving={saving} onCancel={() => setLotModal(false)} onSave={saveLot} label={editingLotId ? "Enregistrer les modifications" : "Créer le lot"} />
         </ActionModal>
@@ -1472,7 +1463,6 @@ export default function VenteDirecte() {
           <div className="direct-sale-form-grid">
             <label className="direct-sale-field-wide">Nom<input value={customerForm.name} onChange={(event) => setCustomerForm({ ...customerForm, name: event.target.value })} placeholder="Nom du client ou de l’établissement" /></label>
             <label className="direct-sale-field-wide">Téléphone<input value={customerForm.phone} onChange={(event) => setCustomerForm({ ...customerForm, phone: event.target.value })} placeholder="Numéro de téléphone" /></label>
-            <label className="direct-sale-field-wide">Note<textarea value={customerForm.notes} onChange={(event) => setCustomerForm({ ...customerForm, notes: event.target.value })} /></label>
           </div>
           <ModalActions saving={saving} onCancel={() => setCustomerModal(false)} onSave={saveCustomer} label={editingCustomerId ? "Enregistrer les modifications" : "Enregistrer le client"} />
         </ActionModal>
@@ -1483,7 +1473,6 @@ export default function VenteDirecte() {
           <div className="direct-sale-form-grid">
             <label>Client<select value={orderForm.customer_id} onChange={(event) => setOrderForm({ ...orderForm, customer_id: event.target.value })}><option value="">Choisir un client</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label>
             <label>Date souhaitée<input type="date" value={orderForm.delivery_date} onChange={(event) => setOrderForm({ ...orderForm, delivery_date: event.target.value })} /></label>
-            <label className="direct-sale-field-wide">Note<textarea value={orderForm.notes} onChange={(event) => setOrderForm({ ...orderForm, notes: event.target.value })} /></label>
           </div>
           <div className="direct-sale-product-lines">
             {orderLines.map((line, index) => (
@@ -1578,7 +1567,6 @@ export default function VenteDirecte() {
                 <h3>Informations</h3>
                 <p><b>Emplacement :</b> {lot.location || "Non renseigné"}</p>
                 <p><b>Statut :</b> {lotStatusLabel[lot.status]}</p>
-                <p><b>Notes :</b> {lot.notes || "Aucune note"}</p>
               </section>
               <section>
                 <h3>Activité commerciale</h3>

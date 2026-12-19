@@ -135,7 +135,6 @@ export default function VolaillesResume() {
   const [feedSecondType, setFeedSecondType] = useState("");
   const [feedSecondBags, setFeedSecondBags] = useState("");
   const [showSecondFeed, setShowSecondFeed] = useState(false);
-  const [feedNote, setFeedNote] = useState("");
   const [deliveryDate, setDeliveryDate] = useState(todayIso());
   const [deliveryLines, setDeliveryLines] = useState<FeedDeliveryLine[]>([
     nouvelleLigneLivraison(),
@@ -280,7 +279,6 @@ export default function VolaillesResume() {
     setFeedSecondType("");
     setFeedSecondBags("");
     setShowSecondFeed(false);
-    setFeedNote("");
     setFeedModalOpen(true);
   };
 
@@ -412,7 +410,6 @@ export default function VolaillesResume() {
       date: feedDate,
       feed_type: feedType,
       quantite_kg: bags * POIDS_SAC_KG,
-      note: feedNote.trim() || null,
     };
     const payloads = secondTypeRenseigne
       ? [
@@ -914,9 +911,6 @@ export default function VolaillesResume() {
                   <PageIcon name="plus" /> Ajouter un deuxième aliment
                 </button>
               )}
-            </div>
-            <div className="poultry-form-stack feed-note-field">
-              <label>Note facultative<input type="text" value={feedNote} onChange={(event) => setFeedNote(event.target.value)} /></label>
             </div>
         </ActionModal>
       )}

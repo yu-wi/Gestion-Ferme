@@ -359,10 +359,10 @@ export default function Editor({
                 )}
               </>
             )}
-            <label>
-              Notes et observations
+            {observation && <label>
+              Observation
               <textarea rows={4} value={e.note} onChange={(v) => patch({ note: v.target.value })} />
-            </label>
+            </label>}
             {error && <p role="alert">{error}</p>}
             <footer className="poultry-modal-actions"><button type="button" className="poultry-modal-secondary" onClick={close} disabled={busy}>Annuler</button><button disabled={busy} className="primary poultry-modal-primary">
               {busy ? 'Enregistrement…' : 'Enregistrer'}

@@ -1,3 +1,6 @@
+import SituationAquaponie from './SituationAquaponie'
+import {rappelsEau} from '../aquaponie/situationEau'
+import {trierMesuresEau} from '../aquaponie/heureMesure'
 import PageHeader, {
   PageIcon,
   type PageIconName,
@@ -153,7 +156,7 @@ const meteoCode = (code: number) => {
   return { label: "Variable" };
 };
 
-export default function Accueil(_props: AccueilProps) {
+const Accueil: React.FC<AccueilProps> = () => {
   const [ateliers, setAteliers] =
     useState<Awaited<ReturnType<typeof indicateursAteliers>>>();
   const [progress, setProgress] =
@@ -508,6 +511,10 @@ export default function Accueil(_props: AccueilProps) {
   const effectifOk = !errors.includes("effectifs");
   const alertesPrioritaires = useMemo(() => {
     const alertes: DashboardAlert[] = [];
+    if(ateliers?.seuils && ateliers.mesures) for(const point of ateliers.points){
+      const messages=rappelsEau(ateliers.mesures,point.id,ateliers.seuils,Date.now())
+      if(messages.length)alertes.push({id:'eau-'+point.id,title:'Aquaponie · '+point.name,detail:messages.join(' · '),icon:'poisson',tone:'warning',priority:0,to:'/aquaponie?onglet=parametres'})
+    }
     lotsActifs.forEach((lot) => {
       const tauxMortalite =
         lot.quantite > 0
@@ -589,7 +596,7 @@ export default function Accueil(_props: AccueilProps) {
       (a, b) => rank[a.tone] - rank[b.tone] || a.priority - b.priority,
     );
   }, [
-    today,events,
+    today,events,ateliers,
     seuilMortalite,
     directLotsActifs,
     lotsActifs,
@@ -1212,6 +1219,11 @@ export default function Accueil(_props: AccueilProps) {
           </Link>
         </div>
       </section>
+      <SituationAquaponie data={ateliers} onSaved={m=>setAteliers(a=>{
+        if(!a)return a
+        const mesures=trierMesuresEau([m,...(a.mesures??[]).filter(row=>row.id!==m.id)])
+        return {...a,mesures,eau:mesures[0].measure_date}
+      })}/>
       <section className="fh-card">
         <div className="fh-head">
           <h2>
@@ -1524,3 +1536,5 @@ export default function Accueil(_props: AccueilProps) {
     </div>
   );
 }
+
+export default Accueil;

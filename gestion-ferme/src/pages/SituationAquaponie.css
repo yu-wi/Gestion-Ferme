@@ -1,0 +1,166 @@
+.farm-home .fh-aqua {
+  min-width: 0;
+  container-type: inline-size;
+}
+.farm-home .fh-aqua .fh-head :is(h2 svg, a),
+.fh-aqua .aq-readings svg {
+  color: var(--cyan);
+}
+.fh-aqua .aq-stats,
+.fh-aqua .aq-readings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.aq-stats > div {
+  border-left: 3px solid #a5e5f1;
+  padding-left: 12px;
+}
+.fh-aqua strong {
+  display: block;
+  color: #0f172a;
+  font-size: 16px;
+}
+.fh-aqua .aq-readings {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.aq-readings > div {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.aq-readings span,
+.aq-tools,
+.aq-actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.aq-readings span {
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+}
+.aq-readings strong {
+  font-size: 19px;
+  margin: 4px 0;
+}
+.aq-readings small {
+  display: block;
+}
+.farm-home .aq-readings small.aq-low {
+  color: #b45309;
+}
+.farm-home .aq-readings small.aq-ok {
+  color: #15803d;
+}
+.aq-tools {
+  justify-content: space-between;
+  margin-top: 16px;
+}
+.aq-tools h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.farm-home .fh-aqua .aq-actions {
+  justify-content: flex-start;
+}
+.farm-home .fh-aqua .aq-actions button,
+.aq-tools select {
+  border: 1px solid #bae6ef;
+  border-radius: 9px;
+  min-height: 42px;
+  padding: 8px 13px;
+  color: #0e7490;
+  background: white;
+  max-width: 100%;
+  font: inherit;
+  font-weight: 600;
+}
+.farm-home .fh-aqua .aq-actions button:first-child {
+  background: #ecfeff;
+}
+.fh-aqua details {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 14px;
+}
+.fh-aqua summary {
+  padding: 13px 0 2px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.farm-home .fh-aqua button.aq-line {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1.5fr 1fr 1.6fr 1.5fr 1fr auto;
+  gap: 8px;
+  text-align: left;
+  color: #475569;
+  font-size: 13px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid #e2e8f0;
+  overflow-wrap: anywhere;
+}
+.aq-home-dialogs .poultry-modal,
+.aquaponie-modal,
+.water-products [role='dialog'] {
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.aq-home-dialogs .poultry-modal-icon svg,
+.aquaponie-modal .poultry-modal-icon svg,
+.water-products .poultry-modal-icon svg {
+  width: 24px;
+  height: 24px;
+}
+@container (max-width:800px) {
+  .farm-home .fh-aqua button.aq-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .aq-line svg {
+    display: none;
+  }
+}
+@container (max-width:620px) {
+  .fh-aqua .aq-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fh-aqua .aq-readings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aq-readings > div {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px;
+  }
+  .aq-readings small {
+    grid-column: 1/-1;
+  }
+  .aq-readings strong {
+    font-size: 15px;
+    text-align: right;
+  }
+  .aq-tools > * {
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (max-width: 650px) {
+  :is(.aq-home-dialogs, .water-products, .aquaponie-modal) .poultry-modal-actions {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding-block: 10px;
+    z-index: 2;
+  }
+  :is(.aq-home-dialogs, .water-products, .aquaponie-modal) input {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

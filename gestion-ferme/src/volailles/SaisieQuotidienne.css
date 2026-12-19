@@ -688,3 +688,40 @@
     text-align: center;
   }
 }
+
+/* Sur deux colonnes, seule la liste défile. La fiche définit la hauteur minimale. */
+@container jour (width > 750px) {
+  .sq-work {
+    min-height: min-content;
+  }
+  .sq-list {
+    contain: size;
+  }
+  .sq-rows {
+    overscroll-behavior-y: contain;
+  }
+  .sq-editor {
+    overflow: visible;
+  }
+}
+
+@media (max-height: 820px) {
+  @container jour (width > 750px) {
+    .sq-editor {
+      padding-block: 8px;
+    }
+    .sq-editor :is(.sq-identity, .sq-forecast, .sq-record, .sq-tip) {
+      padding-block: 5px;
+    }
+    .sq-editor :is(fieldset, .sq-second, .sq-add) {
+      margin-top: 6px;
+    }
+    .sq-editor h3 {
+      margin-bottom: 4px;
+    }
+    .sq-editor .sq-mort {
+      margin-block: 6px;
+      padding-top: 6px;
+    }
+  }
+}

@@ -1,3 +1,5 @@
+import { sansRappelsSanitaires } from '../outils/evenementsVolailles.ts';
+import { especeSica, type LotAvecEspece } from '../volailles/especeSica.ts';
 import {
   addDays,
   addMonths,
@@ -128,10 +130,11 @@ export type Lot = {
   end: string;
   active: boolean;
   direct: boolean;
+  sansRappels: boolean;
   to: string;
   forecast: string;
 };
-export type Sica = {
+export type Sica = LotAvecEspece & {
   id: string;
   nom: string;
   batiment: string | null;
@@ -170,6 +173,7 @@ export function lotsFor(
       end: l.poultry_closed_on || '',
       active: l.is_active,
       direct: false,
+      sansRappels: sansRappelsSanitaires(especeSica(l), l.batiment),
       to: l.is_active ? '/volailles/sica?fiche=' + l.id : '/volailles/sica/historique/' + l.id + '/analyse',
       forecast:
         overrides.get(l.id) || (l.date_arrivee ? shift(l.date_arrivee, config.sica_delivery_day) : ''),
@@ -182,6 +186,7 @@ export function lotsFor(
       end: l.poultry_closed_on || '',
       active: l.status !== 'termine',
       direct: true,
+      sansRappels: sansRappelsSanitaires(l.species, l.location),
       to: '/volailles/vente-directe' + (l.status === 'termine' ? '/historique' : '') + '?fiche=' + l.id,
       forecast: l.arrival_date
         ? shift(
@@ -256,9 +261,12 @@ export function construirePlanning(
         ['livraison', 'Livraison prévue', 'Livraison', 0],
       );
     for (const [key, title, kind, n] of rules) {
-      const id = l.id + '-' + key,
-        m = tracking.get(id),
-        base = ['livraison', 'pret-vente'].includes(key) ? l.forecast : shift(l.start, n);
+      const id = l.id + '-' + key;
+      const m = tracking.get(id);
+      // Une réalisation confirmée reste consultable après une correction d’espèce ou de bâtiment.
+      if (l.sansRappels && (key.startsWith('hydrostart-') || kind === 'Vaccination' || key === 'analyse')
+          && m?.status !== 'Réalisé') continue;
+      const base = ['livraison', 'pret-vente'].includes(key) ? l.forecast : shift(l.start, n);
       const reception = key === 'reception',
         received = reception && base <= now;
       if (!l.active && !m && !reception) continue;

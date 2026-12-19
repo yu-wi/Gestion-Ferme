@@ -205,7 +205,7 @@ export default function Accueil(_props: AccueilProps) {
     const chargerTableauDeBord = async () => {
       setProgress(undefined);
       const [
-        eventRes,crops,orders,inventory,
+        eventRes,orders,inventory,
         lotsRes,
         directLotsRes,
         consommationsRes,
@@ -220,13 +220,12 @@ export default function Accueil(_props: AccueilProps) {
         directMorts,
       ] = await Promise.all([
         read("evenements").then(data=>({data,error:null})).catch(error=>({data:[],error})),
-        read("aquaponie_cultures").catch(()=>null),
         read("direct_sale_orders","id,lot_id,delivery_date,status").catch(()=>null),
         supabase.from("monthly_inventory_snapshots").select("snapshot_date").gte("snapshot_date",today),
         supabase
           .from("lots_volailles")
           .select(
-            "id, nom, batiment, date_arrivee, quantite, sujets_restants, nb_morts, resultat_brut, is_active",
+            "id, nom, species, batiment, date_arrivee, quantite, sujets_restants, nb_morts, resultat_brut, is_active",
           )
           .eq("is_active", true)
           .order("date_arrivee", { ascending: false }),
@@ -340,12 +339,12 @@ export default function Accueil(_props: AccueilProps) {
           directs,
           schedules.data ?? [],
           config,
-        ), ...(inventory.error?[]:inventories(inventory.data.map(x=>x.snapshot_date),Number(today.slice(0,4)),today)), ...forecasts(crops||[],orders||[],lotsFor(active,directs,schedules.data??[],config))]
+        ), ...(inventory.error?[]:inventories(inventory.data.map(x=>x.snapshot_date),Number(today.slice(0,4)),today)), ...forecasts(orders||[],lotsFor(active,directs,schedules.data??[],config))]
         .filter(e=>!["Réalisé","Annulé"].includes(e.status)).sort(compare),
       );
       const issues = [];
       if (lotsRes.error || directLotsRes.error) issues.push("effectifs");
-      if (inventory.error || !crops || !orders || eventRes.error || settings.error || schedules.error)
+      if (inventory.error || !orders || eventRes.error || settings.error || schedules.error)
         issues.push("planning");
       if (aqua.erreur) issues.push("aquaponie");
       if (stockRes.error && (consommationsRes.error || livraisonsRes.error))

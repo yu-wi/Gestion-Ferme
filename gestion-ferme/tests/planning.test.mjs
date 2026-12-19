@@ -41,7 +41,7 @@ test('Échéances réelles, quatre filtres, statuts et historique', () => {
         now,
       ),
     ).length,
-    8,
+    5,
   );
   assert.equal(state({ ...blank(start), status: 'Annulé' }, now), 'Annulé');
   assert.equal(state({ ...blank(start), status: 'Réalisé' }, now), 'Réalisé');
@@ -94,4 +94,33 @@ test('Le retard tient compte de l’heure de Martinique lorsqu’elle est rensei
   assert.equal(state({ ...blank(now), time: '08:15' }, now, '08:16'), 'En retard');
   assert.equal(state({ ...blank(now), time: '08:15' }, now, '08:14'), 'Prévu');
   assert.equal(state(blank(now), now, '23:59'), 'Prévu');
+});
+test('Pintades SICA et directes : conserver réception, Ronaxan et sortie uniquement', () => {
+  const events = plan([], {...s, species:'pintade'});
+  for (const [lot, sortie] of [['sica-a','Livraison'],['direct-b','Vente']]) {
+    const group = events.filter(e=>e.lot===lot);
+    assert.deepEqual(group.map(e=>e.kind), ['Réception','Traitement',sortie]);
+    assert.equal(group[1].title,'Ronaxan');
+  }
+  const poulets = construirePlanning([], [{...s,species:'poulet'}], [{...d,species:'poulet'}], [], config, now);
+  assert.equal(poulets.filter(e=>e.title==='Hydrostart').length,6);
+  assert.equal(poulets.filter(e=>e.kind==='Vaccination').length,2);
+  assert.equal(poulets.filter(e=>e.kind==='Analyse sanitaire').length,1);
+});
+test('Les fiches pintades excluent vaccins et analyses, les anciens lots restent inchangés', async () => {
+  const {genererEvenementsVolailles}=await import('../src/outils/evenementsVolailles.ts');
+  assert.deepEqual(genererEvenementsVolailles(start,'pintade').map(e=>e.key),['reception','ouverture-poussiniere','livraison']);
+  assert.equal(genererEvenementsVolailles(start).length,6);
+});
+test('972AKS exclut les rappels pour les deux filières sans changer les dates de sortie', async () => {
+  const { genererEvenementsVolailles } = await import('../src/outils/evenementsVolailles.ts');
+  for (const species of ['poulet', 'pintade', undefined]) {
+    const lot = { ...s, species, batiment: ' 972aks ' };
+    const events = construirePlanning([], [lot], [{ ...d, location: '972AKS', species: species || 'poulet' }], schedule, config, now);
+    assert.deepEqual(events.filter(e => e.lot === 'sica-a').map(e => e.title), ['Réception','Ronaxan','Livraison prévue']);
+    assert.deepEqual(events.filter(e => e.lot === 'direct-b').map(e => e.title), ['Réception','Ronaxan','Lot prêt à vendre']);
+    assert.equal(events.find(e => e.delivery).iso, schedule[0].delivery_date);
+    assert.deepEqual(genererEvenementsVolailles(start, species, lot.batiment).map(e => e.key), ['reception','ouverture-poussiniere','livraison']);
+  }
+  assert.equal(genererEvenementsVolailles(start,'poulet','972AKS2').length,6);
 });

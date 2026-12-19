@@ -31,8 +31,18 @@ export function dateDepuisArrivee(dateArrivee: string, jours: number) {
   return date;
 }
 
+export function sansRappelsSanitaires(espece?: string, batiment?: string | null) {
+  return espece === "pintade" || batiment?.trim().toUpperCase() === "972AKS";
+}
+
+export function reglesSuiviVolaille(espece?: string, batiment?: string | null) {
+  return sansRappelsSanitaires(espece, batiment)
+    ? REGLES_SUIVI_VOLAILLES.filter(regle => regle.key === "livraison")
+    : REGLES_SUIVI_VOLAILLES;
+}
+
 export function genererEvenementsVolailles(
-  dateArrivee: string
+  dateArrivee: string, espece?: string, batiment?: string | null
 ): EvenementVolaille[] {
   return [
     {
@@ -45,7 +55,7 @@ export function genererEvenementsVolailles(
       title: "Ouverture poussinière",
       date: dateDepuisArrivee(dateArrivee, 15),
     },
-    ...REGLES_SUIVI_VOLAILLES.map((regle) => ({
+    ...reglesSuiviVolaille(espece, batiment).map((regle) => ({
       key: regle.key,
       title: regle.title,
       date: dateDepuisArrivee(dateArrivee, regle.jour),

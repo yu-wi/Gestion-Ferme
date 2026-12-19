@@ -1,5 +1,5 @@
 import { ChoixEspeceSica } from './ChoixEspeceSica';
-import { erreurEspece, type EspeceSica } from './especeSica';
+import { erreurEspece, especeSica, type LotAvecEspece, type EspeceSica } from './especeSica';
 import './VolaillesResume.css';
 import PageHeader, { PageIcon, type PageIconName } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
@@ -8,10 +8,10 @@ import { verifierConsommationIdentique } from "./controlesCoherenceService";
 import toast from "react-hot-toast";
 import ModalCloseButton from "../components/ModalCloseButton";
 import { supabase } from "../supabaseClient";
-import { dateDepuisArrivee, genererEvenementsVolailles, REGLES_SUIVI_VOLAILLES } from "../outils/evenementsVolailles";
+import { dateDepuisArrivee, genererEvenementsVolailles, reglesSuiviVolaille } from "../outils/evenementsVolailles";
 import { formatNombre } from "../outils/formatNombre";
 
-type SicaLot = {
+type SicaLot = LotAvecEspece & {
   id: string;
   nom: string;
   batiment: string | null;
@@ -158,7 +158,7 @@ export default function VolaillesResume() {
       const [sicaResult, directResult, feedReferenceResult, settingsResult] = await Promise.all([
         supabase
           .from("lots_volailles")
-          .select("id, nom, batiment, date_arrivee, quantite, sujets_restants, nb_morts, is_active")
+          .select("id, nom, species, batiment, date_arrivee, quantite, sujets_restants, nb_morts, is_active")
           .eq("is_active", true)
           .order("date_arrivee", { ascending: false }),
         supabase
@@ -221,7 +221,7 @@ export default function VolaillesResume() {
     const [sicaResult, directResult] = await Promise.all([
       supabase
         .from("lots_volailles")
-        .select("id, nom, batiment, date_arrivee, quantite, sujets_restants, nb_morts, is_active")
+        .select("id, nom, species, batiment, date_arrivee, quantite, sujets_restants, nb_morts, is_active")
         .eq("is_active", true)
         .order("date_arrivee", { ascending: false }),
       supabase
@@ -503,7 +503,7 @@ export default function VolaillesResume() {
       date_arrivee: newSicaArrivalDate,
       batiment: newSicaBuilding.trim(),
       mortalites: [],
-      evenements: genererEvenementsVolailles(newSicaArrivalDate).map(({ title, date }) => ({
+      evenements: genererEvenementsVolailles(newSicaArrivalDate, newSicaSpecies, newSicaBuilding).map(({ title, date }) => ({
         title,
         date: date.toISOString(),
       })),
@@ -559,7 +559,7 @@ export default function VolaillesResume() {
     const now = todayStart();
 
     sicaLots.forEach((lot) => {
-      REGLES_SUIVI_VOLAILLES.forEach((regle) => {
+      reglesSuiviVolaille(especeSica(lot), lot.batiment).forEach((regle) => {
         const date = dateDepuisArrivee(lot.date_arrivee, regle.jour);
         const jours = Math.round((date.getTime() - now.getTime()) / 86400000);
         if (jours < 0 || jours > 7) return;

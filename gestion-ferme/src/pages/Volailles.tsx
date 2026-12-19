@@ -14,7 +14,7 @@ import { formatMontant, formatNombre } from '../outils/formatNombre';
 import {
   dateDepuisArrivee,
   genererEvenementsVolailles,
-  REGLES_SUIVI_VOLAILLES,
+  REGLES_SUIVI_VOLAILLES, reglesSuiviVolaille,
 } from '../outils/evenementsVolailles';
 import {
   chargerLotsAvecMouvements,
@@ -69,8 +69,8 @@ function dateLocaleIso() {
   ].join('-');
 }
 
-function genererEvenementsLot(dateArrivee: string): Evenement[] {
-  return genererEvenementsVolailles(dateArrivee).map(({ title, date }) => ({
+function genererEvenementsLot(dateArrivee: string, espece?: string, batimentLot?: string): Evenement[] {
+  return genererEvenementsVolailles(dateArrivee, espece, batimentLot).map(({ title, date }) => ({
     title,
     date,
   }));
@@ -122,7 +122,7 @@ const [showAutoconsommationModal, setShowAutoconsommationModal] = useState(false
 const transformerLots = (data: any[]) =>
   data.map((lot: any) => ({
     ...lot,
-    evenements: genererEvenementsLot(lot.date_arrivee),
+    evenements: genererEvenementsLot(lot.date_arrivee, especeSica(lot), lot.batiment),
     dateArrivee: lot.date_arrivee,
   })) as LotVolaille[];
 
@@ -258,7 +258,7 @@ const enregistrerLot = async () => {
   const sujetsRestants = quantiteNumerique;
 
 
- const nouveauxEvenements = genererEvenementsLot(dateArrivee);
+ const nouveauxEvenements = genererEvenementsLot(dateArrivee, espece, batiment);
 
 
  const donneesLot = {
@@ -675,7 +675,7 @@ function calculerVigilanceLot(lot: LotVolaille): VigilanceLot {
     };
   }
 
-  const prochainEvenement = REGLES_SUIVI_VOLAILLES
+  const prochainEvenement = reglesSuiviVolaille(especeSica(lot), lot.batiment)
     .filter((regle) => regle.key !== 'livraison')
     .find((regle) => {
       const joursRestants = regle.jour - age;
@@ -1009,7 +1009,7 @@ const lotsFaibles = lots.filter(
 const debutAujourdhui = new Date().setHours(0, 0, 0, 0);
 const echeancesProches = lots
   .flatMap((lot) =>
-    REGLES_SUIVI_VOLAILLES.map((regle) => {
+    reglesSuiviVolaille(especeSica(lot), lot.batiment).map((regle) => {
       const date = dateDepuisArrivee(lot.dateArrivee, regle.jour);
       const joursRestants = Math.round(
         (date.getTime() - debutAujourdhui) / 86400000

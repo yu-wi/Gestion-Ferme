@@ -26,30 +26,9 @@ export async function read(table: string, fields = '*') {
       .range(a, b),
   );
 }
-type Crop = {
-  id: string;
-  name: string;
-  location: string;
-  status: string;
-  expected_harvest_at: string;
-  planted_at: string;
-};
 type Order = { id: string; lot_id: string; delivery_date: string; status: string };
-export function forecasts(crops: Crop[], orders: Order[], lots: Lot[]) {
+export function forecasts(orders: Order[], lots: Lot[]) {
   const events: EventItem[] = [];
-  for (const c of crops)
-    if (c.expected_harvest_at && c.status !== 'recolte')
-      events.push({
-        ...blank(c.expected_harvest_at),
-        id: 'crop-' + c.id,
-        source: 'automatique',
-        locked: true,
-        title: 'Récolte · ' + c.name,
-        kind: 'Récolte',
-        workshop: 'Aquaponie',
-        building: c.location || '',
-        to: '/aquaponie?onglet=cultures',
-      });
   for (const o of orders)
     if (['a_preparer', 'prete'].includes(o.status)) {
       const lot = lots.find((l) => l.id === 'direct-' + o.lot_id);
@@ -85,13 +64,7 @@ export async function load(year: number) {
     sicaSales,
     directSales,
     orders,
-    crops,
-    harvests,
-    fish,
-    weights,
-    water,
     inventory,
-    products,
   ] = await Promise.all([
     get('evenements'),
     get('lots_volailles'),
@@ -109,13 +82,7 @@ export async function load(year: number) {
     get('livraisons_volailles', 'id,lot_id,date'),
     get('direct_sale_deliveries', 'id,lot_id,delivery_date,order_id'),
     get('direct_sale_orders', 'id,lot_id,delivery_date,status'),
-    get('aquaponie_cultures'),
-    get('aquaponie_harvests'),
-    get('aquaponie_fish_lots'),
-    get('aquaponie_fish_observations'),
-    get('aquaponie_water_measures', 'id,measure_date'),
     get('monthly_inventory_snapshots', 'id,snapshot_date'),
-    get('aquaponie_product_additions'),
   ]);
   const config = { ...DEFAULT_POULTRY_SETTINGS };
   let rules: Record<string, Rule> = {};
@@ -139,7 +106,7 @@ export async function load(year: number) {
         source: 'tâche',
         status: task.status === 'done' ? 'Réalisé' : task.planning?.status || 'Prévu',
       });
-  events.push(...forecasts(crops, orders, lots));
+  events.push(...forecasts(orders, lots));
   if (!errors.includes('monthly_inventory_snapshots'))
     events.push(
       ...inventories(
@@ -153,9 +120,7 @@ export async function load(year: number) {
     date: string,
     title: string,
     kind: string,
-    lotId = '',
-    building = '',
-    note = '',
+    lotId: string,
   ) {
     if (!date) return;
     const l = lots.find((l) => l.id === lotId);
@@ -170,62 +135,14 @@ export async function load(year: number) {
       done: date,
       lot: lotId,
       lotLabel: l?.name,
-      building: l?.building || building,
-      to: l?.to || (lotId ? '/volailles/vente-directe' : '/aquaponie'),
-      workshop: lotId ? 'Volailles' : 'Aquaponie',
-      note,
+      building: l?.building || '',
+      to: l?.to,
     });
   }
   for (const x of sicaSales)
     record('sale-' + x.id, x.date, 'Livraison SICA', 'Livraison', 'sica-' + x.lot_id);
   for (const x of directSales)
     record('direct-sale-' + x.id, x.delivery_date, 'Vente directe', 'Vente', 'direct-' + x.lot_id);
-  for (const x of crops)
-    record('plant-' + x.id, x.planted_at, 'Plantation · ' + x.name, 'Plantation', '', x.location || '');
-  for (const x of harvests)
-    record(
-      'harvest-' + x.id,
-      x.harvest_date,
-      'Récolte · ' + (crops.find((c) => c.id === x.culture_id)?.name || 'Aquaponie'),
-      'Récolte',
-      '',
-      '',
-      x.notes || '',
-    );
-  const previousBasin = new Map<string, string>();
-  for (const x of weights.sort((a, b) =>
-    (a.observed_on + a.created_at).localeCompare(b.observed_on + b.created_at),
-  )) {
-    const moved = previousBasin.has(x.lot_id) && previousBasin.get(x.lot_id) !== x.basin_id && x.basin_id;
-    record(
-      'fish-' + x.id,
-      x.observed_on,
-      (moved ? 'Pesée et changement de bassin · ' : 'Pesée · ') +
-        (fish.find((l) => l.id === x.lot_id)?.name || 'Poissons'),
-      'Pesée',
-      '',
-      x.basin_label,
-      x.unit_weight_g + ' g',
-    );
-    if (x.basin_id) previousBasin.set(x.lot_id, x.basin_id);
-  }
-  for (const x of products)
-    events.push({
-      ...blank(x.addition_date),
-      id: 'product-' + x.id,
-      source: 'automatique',
-      title: 'Ajout de produit · ' + x.product_name,
-      workshop: 'Aquaponie',
-      kind: 'Traitement',
-      time: x.addition_time.slice(0, 5),
-      note: [x.quantity + ' ' + x.unit, x.notes].filter(Boolean).join(' · '),
-      equipment: x.target_label,
-      to: '/aquaponie?onglet=parametres',
-      locked: true,
-      status: 'Réalisé',
-      done: x.addition_date,
-    });
-  for (const x of water) record('water-' + x.id, x.measure_date, 'Paramètres de l’eau', 'Contrôle sanitaire');
   const trackingByKey = new Map(rows.map((r) => [r.planning_key, r]));
   for (const e of events)
     if (e.locked) {

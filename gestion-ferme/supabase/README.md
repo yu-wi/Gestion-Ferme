@@ -250,3 +250,33 @@ Les tâches datées sont lues dans `dashboard_tasks`. Une intervention réalisé
 Dans Paramètres, renseigner la durée de vide sanitaire en jours complets et cocher la cohabitation interdite uniquement pour les bâtiments concernés. En SICA, le diagramme utilise la clôture et la livraison prévisionnelle. En vente directe, seule la dernière livraison d’un lot terminé fixe la fin constatée. Les lots en élevage ou prêts à vendre restent en occupation. La mise en vente ne constitue pas une fin d’occupation. Pour une intervention sur plusieurs jours, indiquer la date de fin incluse. Une zone grise ne suffit pas à confirmer la disponibilité lorsque des dates manquent.
 
 Pour les sauvegardes JSON, conserver les colonnes `planning` et `planning_key`, les identifiants des lots et des tâches et les lignes du groupe Planning. Restaurer les sources avant leurs liens. L’export des paramètres de ce groupe est limité à la clé `planning_buildings`.
+
+### Bilans annuels Volailles
+
+Après installation des archives et de la mise à jour des pintades SICA, exécuter
+`bilans-annuels-volailles.sql` dans SQL Editor en tant que propriétaire de la base,
+avec pg_cron configuré en UTC. Le script est réexécutable. Il ne faut pas
+réinitialiser l’année de départ pour tenter de reconstruire les années passées.
+
+Vérifier la programmation et la première année couverte.
+
+```sql
+select jobname, schedule, active from cron.job where jobname = 'poultry-reports-martinique';
+select first_year from public.poultry_report_start;
+```
+
+Le job actif doit afficher `0 4 1 1 *` (1er janvier à minuit en Martinique).
+Après le changement d’année, vérifier la capture et consulter Volailles → Archives.
+
+```sql
+select year, captured_at, jsonb_array_length(lots) as lots
+from public.poultry_year_reports order by year desc;
+```
+
+La capture utilise l’année de clôture des lots, toutes leurs opérations datées avant
+la coupure et les charges connues. Elle fige les entrées de calcul, y compris les
+tarifs de lot disponibles. Conserver la compatibilité des formules avec la version 1
+lors des changements futurs. Les fiches et analyses courantes peuvent évoluer
+après correction. L’analyse par dernière livraison peut couvrir un autre exercice.
+Les lots sans date de clôture ne sont pas inclus. Les bilans ne remplacent pas
+les sauvegardes de la base.

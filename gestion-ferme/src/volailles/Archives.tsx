@@ -1,3 +1,5 @@
+import BilansAnnuels from './BilansAnnuels';
+import type { PhotoBilan } from './bilansAnnuels';
 import PageHeader from '../components/PageHeader';
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -17,10 +19,15 @@ export default function Archives() {
   const [params, setParams] = useSearchParams();
   const [courante, setCourante] = useState(anneeLocale);
   const [donnees, setDonnees] = useState<{lots: Lot[]; photos: Photo[]}>();
+  const [bilans, setBilans] = useState<PhotoBilan[] | null>();
   const [erreur, setErreur] = useState(false);
   useEffect(() => {
     let actif = true;
     const timer = setInterval(() => setCourante(anneeLocale()), 30000);
+    chargerPages<PhotoBilan>((a,b) => supabase.from("poultry_year_reports")
+      .select("year,version,captured_at,lots,prices,rates").order("year",{ascending:false}).range(a,b))
+      .then(rows => { if (actif) setBilans(rows); })
+      .catch(() => { if (actif) setBilans(null); });
     Promise.all([
       chargerPages<Lot>((a,b) => supabase.from("poultry_archives").select("*")
         .order("poultry_closed_on", {ascending:false}).order("kind").order("id").range(a,b)),
@@ -33,7 +40,7 @@ export default function Archives() {
 
   if (erreur) return <p role="alert">Archives indisponibles. Vérifiez la connexion et l’installation de supabase/archives-volailles.sql.</p>;
   if (!donnees) return <p>Chargement des archives…</p>;
-  const annees = new Set([courante-1, ...donnees.photos.map(p => p.year),
+  const annees = new Set([courante-1, ...(bilans ?? []).map(b => b.year), ...donnees.photos.map(p => p.year),
     ...donnees.lots.map(l => Number(l.poultry_closed_on.slice(0,4)))]);
   const choix = Number(params.get("annee"));
   const annee = annees.has(choix) ? choix : courante-1;
@@ -75,5 +82,6 @@ export default function Archives() {
         <div className="archive-row"><strong>Total</strong><strong>{photo.total==null?"Valorisation incomplète":formatMontant(photo.total)}</strong></div>
       </>}
     </section>
+    <BilansAnnuels key={annee} annee={annee} photos={bilans} />
   </div>;
 }

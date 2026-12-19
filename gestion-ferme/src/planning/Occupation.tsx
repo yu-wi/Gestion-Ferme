@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { addMonths, parseISO, startOfMonth, eachWeekOfInterval, getISOWeek, format } from 'date-fns';
 import { fr as locale } from 'date-fns/locale';
-import { iso, diff, fr, occupation, week, type EventItem } from './model';
+import { iso, diff, fr, occupation, shift, type Bar, week, type EventItem } from './model';
 import type { Data } from './data';
 export default function Occupation({
   data,
@@ -20,6 +20,10 @@ export default function Occupation({
     end = iso(last),
     length = diff(end, start);
   const bars = useMemo(() => occupation(data.lots, data.events, data.rules, now), [data, now]);
+  // Le bord du diagramme ne constitue pas une date de fin réelle.
+  const displayEnd = (b: Bar) =>
+    b.end ||
+    (b.lot?.active && b.lot.direct ? shift(end, -1) : b.lot?.active && b.start <= now ? now : b.start);
   const buildings = Array.from(new Set([...Object.keys(data.rules), ...bars.map((b) => b.building)])).sort();
   const pos = (date: string) => (100 * diff(date, start)) / length + '%';
   const line = now >= start && now < end ? <i className="pl-now" style={{ left: pos(now) }} /> : null;
@@ -44,8 +48,9 @@ export default function Occupation({
         Rouge · Conflit
       </p>
       <p>
-        Hachures · Prévision · Gris · Disponible selon les informations enregistrées. Les dates de clôture
-        servent de fin d’occupation. Une fin inconnue ne garantit aucune disponibilité.
+        Hachures · Prévision · Gris · Disponible selon les informations enregistrées. En vente directe, la
+        dernière livraison fixe la fin des lots terminés. Les lots actifs restent en occupation sans date de
+        fin.
       </p>
       <div className="pl-table">
         <div style={{ minWidth: 150 + span * 320 }}>
@@ -73,12 +78,7 @@ export default function Occupation({
           </div>
           {buildings.map((building) => {
             const all = bars.filter((b) => b.building === building);
-            const visible = all.filter(
-              (b) =>
-                b.start &&
-                b.start < end &&
-                (b.end || (b.lot?.active && b.start <= now ? now : b.start)) >= start,
-            );
+            const visible = all.filter((b) => b.start && b.start < end && displayEnd(b) >= start);
             const lanes: string[] = [];
             return (
               <div key={building} className="pl-track">
@@ -94,7 +94,7 @@ export default function Occupation({
                     .filter((b) => b.issue || !b.end)
                     .map((b) => (
                       <small key={b.id} className={b.issue !== 'À renseigner' ? 'danger' : ''}>
-                        {b.name} · {b.issue || 'À renseigner'}
+                        {b.name} · {b.issue || 'En occupation'}
                       </small>
                     ))}
                 </strong>
@@ -103,7 +103,7 @@ export default function Occupation({
                     .sort((a, b) => a.start.localeCompare(b.start))
                     .map((b) => {
                       const a = b.start < start ? start : b.start,
-                        z = b.end || (b.lot?.active && b.start <= now ? now : b.start);
+                        z = displayEnd(b);
                       let row = lanes.findIndex((x) => x < a);
                       if (row < 0) row = lanes.length;
                       lanes[row] = z;
@@ -118,7 +118,11 @@ export default function Occupation({
                         title: [
                           b.name,
                           fr(b.start),
-                          b.end ? fr(b.end) : 'Fin à renseigner',
+                          b.end
+                            ? fr(b.end)
+                            : b.lot?.active && b.lot.direct
+                              ? 'En occupation'
+                              : 'Fin à renseigner',
                           b.lot?.active && !b.lot.direct && b.end
                             ? 'Livraison prévue ' + fr(b.lot.forecast)
                             : '',
@@ -192,10 +196,14 @@ export default function Occupation({
                       <td>{b.lot && !b.lot.direct && !b.clean ? fr(b.lot.forecast) : '—'}</td>
                       <td>
                         {b.lot && !b.clean && !b.lot.active
-                          ? fr(b.lot.end)
-                          : b.event?.done
-                            ? fr(b.event.done)
-                            : '—'}
+                          ? b.lot.end
+                            ? fr(b.lot.end)
+                            : 'À renseigner'
+                          : b.lot?.active && b.lot.direct
+                            ? 'En occupation'
+                            : b.event?.done
+                              ? fr(b.event.done)
+                              : '—'}
                       </td>
                       <td>{b.issue}</td>
                     </tr>

@@ -91,7 +91,7 @@ export async function load(year: number) {
       config[key as keyof typeof config] = Number(value);
     if (key === 'planning_buildings') rules = JSON.parse(value);
   }
-  const lots = lotsFor(s, d, schedules, config);
+  const lots = lotsFor(s, d, schedules, config, directSales);
   const events = construirePlanning(rows, s, d, schedules, config);
   for (const task of tasks)
     if (task.due_date)

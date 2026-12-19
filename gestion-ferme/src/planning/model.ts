@@ -162,7 +162,12 @@ export function lotsFor(
   d: Direct[],
   schedules: { lot_id: string; delivery_date: string }[],
   config: typeof DEFAULT_POULTRY_SETTINGS,
+  directSales: { lot_id: string; delivery_date: string }[] = [],
 ) {
+  const lastDelivery = new Map<string, string>();
+  for (const { lot_id, delivery_date } of directSales) {
+    if (delivery_date > (lastDelivery.get(lot_id) ?? '')) lastDelivery.set(lot_id, delivery_date);
+  }
   const overrides = new Map(schedules.map((x) => [x.lot_id, x.delivery_date]));
   return [
     ...s.map((l) => ({
@@ -183,7 +188,7 @@ export function lotsFor(
       name: l.name,
       building: l.location?.trim() || '',
       start: l.arrival_date,
-      end: l.poultry_closed_on || '',
+      end: l.status === 'termine' ? lastDelivery.get(l.id) ?? '' : '',
       active: l.status !== 'termine',
       direct: true,
       sansRappels: sansRappelsSanitaires(l.species, l.location),
@@ -372,7 +377,7 @@ export function occupation(lots: Lot[], events: EventItem[], rules: Record<strin
       color: forecast ? '#7c3aed' : lot.direct ? '#15803d' : '#2563eb',
       end,
     };
-    if (!start || !end || !building) b.issue = 'À renseigner';
+    if (!start || (!end && !(lot.direct && lot.active)) || !building) b.issue = 'À renseigner';
     if (start && ((end && end < start) || (lot.active && !lot.direct && lot.forecast < start)))
       b.issue = 'Dates incohérentes';
     bars.push(b);

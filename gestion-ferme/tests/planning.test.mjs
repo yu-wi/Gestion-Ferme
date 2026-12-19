@@ -124,3 +124,27 @@ test('972AKS exclut les rappels pour les deux filières sans changer les dates d
   }
   assert.equal(genererEvenementsVolailles(start,'poulet','972AKS2').length,6);
 });
+test('Occupation directe : dernière livraison par lot terminé, indépendamment de la clôture et de l’ordre de saisie', () => {
+  const lot = { ...d, status: 'termine', poultry_closed_on: now };
+  const sales = [
+    { lot_id: lot.id, delivery_date: '2026-01-10' },
+    { lot_id: 'autre', delivery_date: '2026-01-14' },
+    { lot_id: lot.id, delivery_date: '2026-01-08' },
+  ];
+  const bars = occupation(lotsFor([], [lot], [], config, sales), [], { A: { days: 2 } }, now);
+  assert.equal(bars[0].end, '2026-01-10');
+  assert.equal(bars[1].start, '2026-01-11');
+  const missing = occupation(lotsFor([], [lot], [], config), [], { A: { days: 2 } }, now);
+  assert.equal(missing.length, 1);
+  assert.equal(missing[0].issue, 'À renseigner');
+  assert.equal(missing[0].end, '');
+});
+test('En élevage et prêt à vendre : une livraison partielle ne libère pas le bâtiment', () => {
+  for (const status of ['elevage', 'pret']) {
+    const lots = lotsFor([], [{ ...d, status }], [], config, [{ lot_id: d.id, delivery_date: start }]);
+    const bars = occupation(lots, [], { A: { days: 2 } }, now);
+    assert.equal(bars.length, 1);
+    assert.equal(bars[0].end, '');
+    assert.equal(bars[0].issue, undefined);
+  }
+});

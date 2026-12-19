@@ -1,3 +1,4 @@
+import useBodyScrollLock from '../components/useBodyScrollLock';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageIcon } from '../components/PageHeader';
@@ -20,6 +21,7 @@ export default function Editor({
   close: () => void;
   reload: () => void;
 }) {
+  useBodyScrollLock(true);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -59,7 +61,7 @@ export default function Editor({
     <dialog
       aria-label="Événement du planning"
       ref={ref}
-      className="pl-dialog"
+      className={'pl-dialog '+(mode==='view'?'':'pl-action')}
       onCancel={(ev) => {
         ev.preventDefault();
         if (!busy) close();
@@ -70,9 +72,9 @@ export default function Editor({
     >
       <div className="pl">
         <header className="pl-row">
-          <h2>{item.title || 'Ajouter un événement'}</h2>
-          <button disabled={busy} onClick={close}>
-            Fermer
+          <span className="poultry-modal-icon"><PageIcon name="calendrier"/></span><h2>{item.title || 'Ajouter un événement'}</h2>
+          <button className="action-close" aria-label="Fermer" disabled={busy} onClick={close}>
+            ×
           </button>
         </header>
         {mode === 'view' ? (
@@ -362,9 +364,9 @@ export default function Editor({
               <textarea rows={4} value={e.note} onChange={(v) => patch({ note: v.target.value })} />
             </label>
             {error && <p role="alert">{error}</p>}
-            <button disabled={busy} className="primary">
+            <footer className="poultry-modal-actions"><button type="button" className="poultry-modal-secondary" onClick={close} disabled={busy}>Annuler</button><button disabled={busy} className="primary poultry-modal-primary">
               {busy ? 'Enregistrement…' : 'Enregistrer'}
-            </button>
+            </button></footer>
           </form>
         )}
       </div>

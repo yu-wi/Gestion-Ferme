@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import ModalCloseButton from '../components/ModalCloseButton';
+import { PageIcon } from '../components/PageHeader';
+import { useRef, useState } from 'react';
+import ActionModal from '../components/ActionModal';
 import { corrigerMouvementQuotidien } from './correctionQuotidienneService';
 import type { MouvementQuotidien } from './correctionQuotidienne';
 import type { LotQuotidien } from './saisieQuotidienne';
@@ -15,13 +16,8 @@ export default function ModifierSaisieQuotidienne({ edition, aliments, onClose, 
   const [erreur, setErreur] = useState('');
   const verrou = useRef(false);
   const panneau = useRef<HTMLDivElement>(null);
-  const fermer = useRef(onClose); fermer.current = onClose;
+
   const estAliment = edition.type === 'aliment';
-  useEffect(() => {
-    const precedent = document.activeElement as HTMLElement | null;
-    panneau.current?.querySelector<HTMLElement>('input, select')?.focus();
-    return () => precedent?.focus();
-  }, []);
   const choisir = (valeur: string) => {
     const m = edition.mouvements.find(item => item.id === valeur)!;
     setId(valeur); setDate(m.date); setQuantite(String(estAliment ? m.quantite / 25 : m.quantite)); setAliment(m.aliment || ''); setErreur('');
@@ -35,17 +31,12 @@ export default function ModifierSaisieQuotidienne({ edition, aliments, onClose, 
     finally { verrou.current = false; setSaving(false); panneau.current?.focus({ preventScroll: true }); }
   };
   const types = [...new Set([...aliments, ...edition.mouvements.flatMap(m => m.aliment ? [m.aliment] : [])])];
-  return <div className="poultry-modal-backdrop"><div ref={panneau} tabIndex={-1} className="poultry-modal poultry-modal-medium" role="dialog" aria-modal="true" aria-labelledby="daily-edit-title" onKeyDown={event => {
-    if (event.key === 'Escape') { event.preventDefault(); if (!saving) fermer.current(); }
-    if (event.key === 'Tab') {
-      const elements = [...panneau.current!.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled)')];
-      if (document.activeElement === panneau.current) { event.preventDefault(); (event.shiftKey ? elements.at(-1) : elements[0])?.focus(); return; }
-      if (event.shiftKey && document.activeElement === elements[0]) { event.preventDefault(); elements.at(-1)?.focus(); }
-      if (!event.shiftKey && document.activeElement === elements.at(-1)) { event.preventDefault(); elements[0]?.focus(); }
-    }
-  }}>
-    <ModalCloseButton onClick={onClose} disabled={saving}/>
-    <div className="poultry-modal-header"><span className="poultry-modal-icon">{estAliment ? '▣' : '✝'}</span><div><h2 id="daily-edit-title">{estAliment ? 'Modifier la consommation' : 'Modifier la mortalité'}</h2><p>Lot {edition.lot.nom} · {edition.lot.source === 'sica' ? 'SICA Madras' : 'Vente directe'}</p></div></div>
+  return <ActionModal panelRef={panneau} saving={saving} onClose={onClose}
+    title={estAliment?'Modifier la consommation':'Modifier la mortalité'}
+    subtitle={<>Lot {edition.lot.nom} · {edition.lot.source==='sica'?'SICA Madras':'Vente directe'}</>}
+    icon={<PageIcon name={estAliment?'aliment':'mortalite'}/>}
+    accent={estAliment?'poultry':'danger'} size={estAliment?'wide':'compact'}
+    onSave={enregistrer} label="Enregistrer la modification" >
     {erreur && <p className="daily-alert" role="alert">{erreur}</p>}
     <fieldset className="poultry-form-stack daily-edit-fields" disabled={saving}>
       {edition.mouvements.length > 1 && <label>Saisie à modifier<select value={id} onChange={e => choisir(e.target.value)}>{edition.mouvements.map((m, i) => <option key={m.id} value={m.id}>{i + 1} · {m.aliment || 'Mortalité'} · {estAliment ? `${m.quantite / 25} sacs` : `${m.quantite} sujets`}</option>)}</select></label>}
@@ -53,6 +44,5 @@ export default function ModifierSaisieQuotidienne({ edition, aliments, onClose, 
       {estAliment && <label>Aliment<select value={aliment} onChange={e => setAliment(e.target.value)}>{types.map(type => <option key={type}>{type}</option>)}</select></label>}
       <label>{estAliment ? 'Nombre de sacs de 25 kg' : 'Nombre de mortalités'}<input type="number" inputMode={estAliment ? 'decimal' : 'numeric'} min={estAliment ? '0.01' : '1'} step={estAliment ? 'any' : '1'} value={quantite} onChange={e => setQuantite(e.target.value)}/></label>
     </fieldset>
-    <div className="poultry-modal-actions"><button type="button" className="poultry-modal-secondary" disabled={saving} onClick={onClose}>Annuler</button><button type="button" className="poultry-modal-primary" disabled={saving} onClick={() => void enregistrer()}>{saving ? 'Enregistrement…' : '✓ Enregistrer la modification'}</button></div>
-  </div></div>;
+  </ActionModal>;
 }

@@ -1,0 +1,407 @@
+/* Socle commun aux formulaires et aux fenêtres de consultation existantes. */
+body .poultry-modal-backdrop,
+dialog.pl-dialog::backdrop {
+  background: rgb(15 23 42 / 45%);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+body .poultry-modal-backdrop {
+  padding: 10px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+body .poultry-modal-backdrop .poultry-modal,
+dialog.pl-dialog {
+  --accent: var(--ferme-action);
+  --pad: 22px;
+  --soft: color-mix(in srgb, var(--accent) 9%, white);
+  color: var(--ferme-texte);
+  background: white;
+  border: 1px solid var(--ferme-bordure);
+  border-radius: 15px;
+  max-height: 100%;
+  padding: var(--pad);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 12px 40px #0f172a24;
+  scroll-padding-block: 78px;
+  overflow-wrap: anywhere;
+}
+body .poultry-modal-backdrop .action-window {
+  width: min(100%, 630px);
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+}
+body .poultry-modal-backdrop [data-size='compact'] {
+  width: min(100%, 510px);
+}
+body .poultry-modal-backdrop [data-size='wide'] {
+  width: min(100%, 710px);
+}
+body .poultry-modal-backdrop [data-accent='water'] {
+  --accent: #0d8091;
+}
+body .poultry-modal-backdrop [data-accent='danger'] {
+  --accent: var(--ferme-alerte);
+}
+body .poultry-modal-backdrop [data-accent='warning'] {
+  --accent: #b45309;
+}
+body .poultry-modal-backdrop [data-accent='success'] {
+  --accent: var(--ferme-validation);
+}
+body .poultry-modal-backdrop [data-accent='planning'],
+body dialog.pl-dialog {
+  --accent: var(--ferme-planning);
+}
+body .poultry-modal .poultry-modal-header,
+dialog.pl-dialog .pl > header.pl-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  margin: 0 0 16px;
+  padding: 0 38px 15px 0;
+  border-bottom: 1px solid var(--ferme-bordure);
+  background: white;
+  text-align: left;
+}
+body .action-window .poultry-modal-header,
+dialog.pl-dialog .pl > header.pl-row {
+  padding-right: 0;
+}
+body .poultry-modal .poultry-modal-header h2,
+body dialog.pl-dialog .pl > header.pl-row h2 {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ferme-texte);
+  margin: 0;
+  min-width: 0;
+}
+body .poultry-modal .poultry-modal-header p {
+  margin: 4px 0 0;
+  color: #52657a;
+  font-size: 13px;
+  line-height: 1.4;
+}
+body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--soft);
+  color: var(--accent);
+  border: 0;
+}
+body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-icon svg {
+  width: 23px;
+  height: 23px;
+  color: inherit;
+}
+body :is(.poultry-modal, dialog.pl-dialog) button.action-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: auto;
+  min-height: 40px;
+  height: 40px;
+  width: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  font-size: 24px;
+  color: #475569;
+  background: #f8fafc;
+  cursor: pointer;
+}
+body .poultry-modal > button.action-close {
+  position: absolute;
+}
+body :is(.poultry-modal, dialog.pl-dialog) button.action-close:hover {
+  background: #e2e8f0;
+}
+body
+  .poultry-modal
+  :is(
+    .poultry-form-grid,
+    .aquaponie-form-grid,
+    .direct-sale-form-grid,
+    .fish-form,
+    .water-product-form-pair
+  ) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+}
+body .action-window :is(.poultry-form-stack, .water-product-form, .direct-sale-product-lines) {
+  gap: 14px;
+  margin: 0;
+}
+body
+  .action-window
+  :is(.feed-note-field, .feed-transition-lines, .direct-sale-product-lines, .feed-suggestion) {
+  margin-top: 14px;
+}
+body .action-window[data-size='compact'] .poultry-form-grid > label:first-child {
+  grid-column: 1/-1;
+}
+body .poultry-modal label {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+  min-width: 0;
+  gap: 6px;
+}
+body
+  :is(.poultry-modal, dialog.pl-dialog .pl)
+  :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  height: 43px;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: white;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 400;
+}
+body :is(.poultry-modal, dialog.pl-dialog .pl) textarea {
+  height: auto;
+  min-height: 72px;
+  resize: vertical;
+}
+body :is(.poultry-modal, dialog.pl-dialog) :is(input, textarea, select, button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+body :is(.poultry-modal, dialog.pl-dialog) :is([aria-invalid='true'], :user-invalid) {
+  border-color: var(--ferme-alerte);
+}
+body :is(.poultry-modal, dialog.pl-dialog) [role='alert'] {
+  color: #991b1b;
+  background: #fef2f2;
+  padding: 10px;
+  border-radius: 9px;
+}
+body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--pad));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin: 18px calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  padding: 14px var(--pad);
+  gap: 10px;
+  background: white;
+  border-top: 1px solid var(--ferme-bordure);
+}
+body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  height: auto;
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 auto;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 9px;
+  box-shadow: none;
+  cursor: pointer;
+}
+body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-actions button.poultry-modal-primary {
+  order: 2;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: white;
+}
+body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-actions button.poultry-modal-secondary {
+  order: 1;
+  background: white;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-actions button:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+body .poultry-modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+body .action-window .poultry-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+body .action-window .poultry-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: white;
+  border: 1px solid #dbe3ec;
+  border-radius: 10px;
+  text-align: left;
+  color: #183247;
+}
+body .action-window .poultry-shortcuts button span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--soft);
+  color: var(--accent);
+}
+body .action-window .poultry-shortcuts svg {
+  width: 20px;
+  height: 20px;
+}
+body .action-window .poultry-shortcuts :is(strong, small) {
+  display: block;
+  color: inherit;
+  font-size: 14px;
+}
+body .action-window .poultry-shortcuts small {
+  color: #64748b;
+  font-size: 12px;
+}
+body .action-window .poultry-shortcuts button:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+body .action-window .direct-sale-product-line {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+}
+body .action-window .direct-sale-product-line-heading strong {
+  color: var(--ferme-texte);
+}
+body .action-window :is(.direct-sale-add-line, .feed-suggestion button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: white;
+  color: var(--accent);
+  border: 1px solid #bfdbfe;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  min-height: 42px;
+}
+body .action-window .feed-suggestion {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+body dialog.pl-dialog.pl-action {
+  margin: auto;
+  width: min(630px, calc(100% - 20px));
+  height: auto;
+  max-height: calc(100dvh - 20px);
+}
+body dialog.pl-dialog .pl > header.pl-row {
+  justify-content: flex-start;
+}
+@media (max-width: 600px) {
+  body .poultry-modal-backdrop .poultry-modal,
+  body dialog.pl-dialog {
+    --pad: 15px;
+  }
+  body
+    .poultry-modal
+    :is(
+      .poultry-form-grid,
+      .direct-sale-form-grid,
+      .aquaponie-form-grid,
+      .fish-form,
+      .water-product-form-pair,
+      .poultry-shortcuts
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  body .poultry-modal .poultry-modal-header h2,
+  body dialog.pl-dialog .pl > header.pl-row h2 {
+    font-size: 18px;
+  }
+  body .poultry-modal :is(input, select, textarea) {
+    font-size: 16px !important;
+  }
+  body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-actions {
+    padding: 10px var(--pad) max(10px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  body :is(.poultry-modal, dialog.pl-dialog) .poultry-modal-actions button {
+    flex: 1 1 98px;
+    padding: 9px 10px;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .poultry-modal-backdrop,
+  dialog.pl-dialog[open] {
+    animation: action-in 0.15s ease-out;
+  }
+  @keyframes action-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+body .action-window .poultry-modal-add {
+  background: #eff6ff;
+  color: var(--accent);
+  border: 1px solid #bfdbfe;
+}
+body .action-window .direct-sale-product-line-heading button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 40px;
+  min-width: 40px;
+  background: white;
+  color: var(--ferme-alerte);
+}
+body .action-window .feed-suggestion :is(strong, span) {
+  color: inherit;
+}
+body .action-window .poultry-modal-header > div {
+  min-width: 0;
+}
+body .action-window :is(input, textarea, select):is(:required, [aria-required="true"]) {
+  border-inline-start: 3px solid var(--accent);
+}
+body .action-window[aria-busy='true'] .poultry-modal-primary {
+  cursor: progress;
+}
+body .action-window .poultry-modal-actions button:only-child {
+  flex-grow: 0;
+}
+body .action-window .poultry-modal-actions {
+  width: auto;
+}

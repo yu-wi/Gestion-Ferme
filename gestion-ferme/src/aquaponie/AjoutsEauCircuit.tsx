@@ -1,9 +1,10 @@
+import IconeEau from './IconeEau';
 import {preparerAjoutEauCircuit} from './ajoutsEauCircuit';
 import {useCallback,useEffect,useImperativeHandle,useRef,useState,type Ref} from 'react';
 import toast from 'react-hot-toast';
 import {supabase} from '../supabaseClient';
 import {chargerPages} from '../volailles/chargerPages';
-import ModalCloseButton from '../components/ModalCloseButton';
+import ActionModal from '../components/ActionModal';
 import {dateMartinique,heureMartinique} from './heureMesure';
 import {trierAjoutsProduits,type AjoutProduitEau,type FormulaireProduit} from './ajoutsProduits';
 const table='aquaponie_water_additions';
@@ -17,8 +18,7 @@ export default function AjoutsEauCircuit({onChange,controle}:{controle?:Ref<{ouv
   const charger=useCallback(async()=>{setLoading(true);setErreur('');try{setAjouts(trierAjoutsProduits(await chargerPages((a,b)=>supabase.from(table).select('*').order('addition_date',{ascending:false}).order('addition_time',{ascending:false}).order('id').range(a,b)) as AjoutProduitEau[]));}catch(e){setErreur(messageErreur(e));}finally{setLoading(false);}},[]);
   useEffect(()=>{void charger();},[charger]);
   useEffect(()=>{onChange?.(ajouts);},[ajouts,onChange]);
-  const ouvert=!!form;
-  useEffect(()=>{if(!ouvert)return;const precedent=document.activeElement as HTMLElement|null;panneau.current?.querySelector<HTMLInputElement>('input')?.focus();return()=>precedent?.focus();},[ouvert]);
+
   const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'Eau',quantite:'',unite:'L',date:dateMartinique(),heure:heureMartinique(),cible:'systeme',cibleId:'',notes:''});};
   useImperativeHandle(controle,()=>({ouvrir:()=>{if(!verrou.current)ouvrir();}}));
   const enregistrer=async()=>{if(!form||verrou.current)return;verrou.current=true;setSaving(true);setErreurForm('');try{
@@ -37,14 +37,11 @@ export default function AjoutsEauCircuit({onChange,controle}:{controle?:Ref<{ouv
       {debut&&fin&&debut>fin&&<p role="alert">La date de début doit précéder la date de fin.</p>}
       {loading?<p role="status">Chargement des ajouts…</p>:<>{visibles.slice(0,limite).map(a=><article key={a.id} className="water-product-row"><div><strong>{a.product_name}</strong><span>{a.target_label}</span><small>{a.addition_date.split('-').reverse().join('/')} à {a.addition_time.slice(0,5)}</small>{a.notes&&<p>{a.notes}</p>}</div><b>{Number(a.quantity).toLocaleString('fr-FR',{maximumFractionDigits:20})} {a.unit==='unite'?(Number(a.quantity)===1?'unité':'unités'):a.unit}</b><div className="water-product-actions"><button type="button" disabled={saving} aria-label={`Modifier l’ajout d’eau du ${a.addition_date}`} onClick={()=>ouvrir(a)}>✎ Modifier</button><button type="button" disabled={saving} aria-label={`Supprimer l’ajout d’eau du ${a.addition_date}`} onClick={()=>void supprimer(a)}>Supprimer</button></div></article>)}{!visibles.length&&!erreur&&<p>Aucun ajout pour les filtres sélectionnés.</p>}{visibles.length>limite&&<button type="button" onClick={()=>setLimite(n=>n+20)}>Afficher les ajouts suivants</button>}</>}
     </details>
-    {form&&<div className="poultry-modal-backdrop"><div ref={panneau} tabIndex={-1} className="poultry-modal poultry-modal-medium" role="dialog" aria-modal="true" aria-labelledby="water-addition-title" onKeyDown={e=>{
-      if(e.key==='Escape'){e.preventDefault();if(!saving)setForm(null);}
-      if(e.key==='Tab'){const elements=[...panneau.current!.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')];if(document.activeElement===panneau.current){e.preventDefault();(e.shiftKey?elements.at(-1):elements[0])?.focus();}else if(e.shiftKey&&document.activeElement===elements[0]){e.preventDefault();elements.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===elements.at(-1)){e.preventDefault();elements[0]?.focus();}}
-    }}><ModalCloseButton onClick={()=>setForm(null)} disabled={saving}/><div className="poultry-modal-header"><span className="poultry-modal-icon">＋</span><div><h2 id="water-addition-title">{ancien?'Modifier l’ajout d’eau':'Enregistrer un ajout d’eau'}</h2><p>Indiquez la quantité réellement ajoutée.</p></div></div>
-      {erreurForm&&<p className="daily-alert" role="alert">{erreurForm}</p>}
-      <fieldset disabled={saving} className="water-product-form"><label>Quantité d’eau ajoutée (L)<input type="number" inputMode="decimal" min="0" step="any" value={form.quantite} onChange={e=>changer('quantite',e.target.value)}/></label>
-        <div className="water-product-form-pair"><label>Date d’ajout<input type="date" value={form.date} onChange={e=>changer('date',e.target.value)}/></label><label>Heure d’ajout (Martinique)<input type="time" value={form.heure} onChange={e=>changer('heure',e.target.value)}/></label></div>
-      </fieldset><div className="poultry-modal-actions"><button type="button" className="poultry-modal-secondary" disabled={saving} onClick={()=>setForm(null)}>Annuler</button><button type="button" className="poultry-modal-primary" disabled={saving} onClick={()=>void enregistrer()}>{saving?'Enregistrement…':'✓ Enregistrer l’ajout'}</button></div>
-    </div></div>}
+    {form&&<ActionModal panelRef={panneau} accent="water" size="standard" title={ancien?'Modifier l’ajout d’eau':'Enregistrer un ajout d’eau'} subtitle="Indiquez la quantité réellement ajoutée." icon={<IconeEau nom="goutte"/>} onClose={()=>setForm(null)} saving={saving} onSave={enregistrer}>
+ {erreurForm&&<p className="daily-alert" role="alert">{erreurForm}</p>}
+      <fieldset disabled={saving} className="water-product-form"><label>Quantité d’eau ajoutée (L)<input type="number" inputMode="decimal" min="0" step="any" aria-required="true" value={form.quantite} onChange={e=>changer('quantite',e.target.value)}/></label>
+        <div className="water-product-form-pair"><label>Date d’ajout<input type="date" aria-required="true" value={form.date} onChange={e=>changer('date',e.target.value)}/></label><label>Heure d’ajout (Martinique)<input type="time" aria-required="true" value={form.heure} onChange={e=>changer('heure',e.target.value)}/></label></div>
+      </fieldset>
+    </ActionModal>}
   </section>;
 }

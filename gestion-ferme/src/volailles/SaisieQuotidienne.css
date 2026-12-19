@@ -172,8 +172,7 @@
   color: var(--ferme-stock);
 }
 .sq-stock span,
-.sq-editor fieldset button,
-.sq dialog button {
+.sq-editor fieldset button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -192,19 +191,6 @@
   margin-left: auto;
   white-space: nowrap;
 }
-.sq dialog {
-  margin: auto;
-  width: min(94vw, 480px);
-  max-height: 80dvh;
-  border: none;
-  padding: 20px;
-  border-radius: 15px;
-  color: inherit;
-  background: var(--ferme-surface);
-}
-.sq dialog::backdrop {
-  background: color-mix(in srgb, var(--ferme-texte) 44%, transparent);
-}
 .sq-stock-line {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -214,7 +200,7 @@
   margin-top: 12px;
   padding-top: 12px;
 }
-.sq dialog a {
+.sq .action-window a {
   display: block;
   color: var(--ferme-action);
   margin-top: 16px;

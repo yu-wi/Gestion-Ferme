@@ -1,3 +1,4 @@
+import ActionModal from '../components/ActionModal';
 import { ChoixEspeceSica } from '../volailles/ChoixEspeceSica';
 import { erreurEspece, especeSica, libelleSica, type EspeceSica, type LotAvecEspece } from '../volailles/especeSica';
 import { ActionIcon } from '../components/ActionButton';
@@ -1247,43 +1248,29 @@ return (
  </div>
 
 {nouveauLotModalOpen && (
-  <div className="poultry-modal-backdrop">
-    <div className="poultry-modal poultry-modal-medium">
-      <ModalCloseButton
-        onClick={fermerFormulaireLot}
-        disabled={saving}
-      />
-      <div className="poultry-modal-header">
-        <span className="poultry-modal-icon">{lotEnModification ? '✎' : '＋'}</span>
-        <div><h2>{lotEnModification ? 'Modifier le lot' : 'Nouveau lot'}</h2><p>{lotEnModification ? 'Corriger les informations principales du lot.' : 'Créer un nouveau lot de volailles.'}</p></div>
-      </div>
+  <ActionModal title={lotEnModification ? 'Modifier le lot' : 'Nouveau lot SICA Madras'} subtitle={lotEnModification ? 'Corriger les informations principales du lot.' : 'Créer un nouveau lot de volailles.'}
+    icon={<PageIcon name="lots" />} accent="poultry" size="standard"
+    onClose={fermerFormulaireLot} saving={saving} onSave={enregistrerLot} label={lotEnModification?'Modifier le lot':'Créer le lot'}>
       <div className="poultry-form-grid">
         <label>
           Nom
-          <input type="text" placeholder="Ex. Lot 12" value={nom} onChange={e => setNom(e.target.value)} />
+          <input type="text" placeholder="Ex. Lot 12" aria-required="true" value={nom} onChange={e => setNom(e.target.value)} />
         </label>
         <ChoixEspeceSica valeur={espece} changer={setEspece} facultatif={!!lotEnModification && !especeSica(lotEnModification)} />
         <label>
           Quantité
-          <input type="number" min={1} placeholder="Ex. 1 500" value={quantite} onChange={e => setQuantite(e.target.value)} />
+          <input type="number" min={1} placeholder="Ex. 1 500" aria-required="true" value={quantite} onChange={e => setQuantite(e.target.value)} />
         </label>
         <label>
           Date arrivée
-          <input type="date" value={dateArrivee} onChange={e => setDateArrivee(e.target.value)} />
+          <input type="date" aria-required="true" value={dateArrivee} onChange={e => setDateArrivee(e.target.value)} />
         </label>
         <label>
           Bâtiment
-          <input type="text" placeholder="Ex. B1" value={batiment} onChange={e => setBatiment(e.target.value)} />
+          <input type="text" placeholder="Ex. B1" aria-required="true" value={batiment} onChange={e => setBatiment(e.target.value)} />
         </label>
       </div>
-      <div className="poultry-modal-actions">
-        <button type="button" className="poultry-modal-primary" onClick={enregistrerLot} disabled={saving}>
-          {saving ? 'Enregistrement...' : lotEnModification ? '✎ Modifier le lot' : '＋ Ajouter le lot'}
-        </button>
-        <button type="button" className="poultry-modal-secondary" onClick={fermerFormulaireLot}>Annuler</button>
-      </div>
-    </div>
-  </div>
+  </ActionModal>
 )}
 
 {detailLot && (() => {
@@ -1314,7 +1301,7 @@ return (
       <div className="poultry-modal poultry-modal-large poultry-lot-detail">
         <ModalCloseButton onClick={() => setDetailLot(null)} disabled={saving} />
         <div className="poultry-modal-header poultry-detail-heading">
-          <span className="poultry-modal-icon">♧</span>
+          <span className="poultry-modal-icon"><PageIcon name="lots"/></span>
           <div>
             <h2>{lotDetail.nom}</h2>
             <p>
@@ -1461,13 +1448,12 @@ return (
 
    {/* Modale pour enregistrer les livraisons */}
 {showLivraisonModal && (
-  <div className="poultry-modal-backdrop">
-    <div className="poultry-modal poultry-modal-medium">
-      <ModalCloseButton onClick={() => setShowLivraisonModal(false)} disabled={saving} />
-      <div className="poultry-modal-header">
-        <span className="poultry-modal-icon">🚚</span>
-        <div><h2>Ajouter une ou plusieurs livraisons</h2>{selectedLot && <p>{selectedLot.nom}</p>}</div>
-      </div>
+  <ActionModal title={<>Ajouter une ou plusieurs livraisons</>} subtitle={selectedLot.nom}
+    icon={<PageIcon name="livraison" />} accent="poultry" size="wide"
+    onClose={() => setShowLivraisonModal(false)} saving={saving} onSave={async () => {
+            const saved = await handleSaveLivraison();
+            if (saved) setShowLivraisonModal(false);
+          }} label="Enregistrer les livraisons">
 
       {livraisons.map((livraison, index) => (
         <div key={index} className="poultry-form-block">
@@ -1509,51 +1495,27 @@ return (
       >
         ＋ Ajouter une autre livraison
       </button>
-
-      <div className="poultry-modal-actions">
-        <button type="button" className="poultry-modal-primary" onClick={async () => {
-            const saved = await handleSaveLivraison();
-            if (saved) setShowLivraisonModal(false);
-          }} disabled={saving}>
-          {saving ? 'Enregistrement...' : '▣ Enregistrer les livraisons'}
-        </button>
-        <button type="button" className="poultry-modal-secondary" onClick={() => setShowLivraisonModal(false)}>Annuler</button>
-      </div>
-    </div>
-  </div>
+  </ActionModal>
 )}
 
 
 
    {/* Modale pour saisir une mortalité */}
    {mortaliteModalOpen && (
-     <div className="poultry-modal-backdrop">
-       <div className="poultry-modal poultry-modal-small">
-         <ModalCloseButton onClick={() => setMortaliteModalOpen(false)} disabled={saving} />
-         <div className="poultry-modal-header poultry-modal-header-danger">
-           <span className="poultry-modal-icon">✝</span>
-           <div><h2>Ajouter une mortalité</h2><p>{lots.find((lot) => lot.id === mortaliteLotId)?.nom}</p></div>
-         </div>
+     <ActionModal title={<>Ajouter une mortalité</>} subtitle={lots.find((lot) => lot.id === mortaliteLotId)?.nom}
+       icon={<PageIcon name="mortalite" />} accent="danger" size="compact"
+       onClose={() => setMortaliteModalOpen(false)} saving={saving} onSave={enregistrerMortalite}>
          <div className="poultry-form-stack">
-           <label>Date<input type="date" value={mortaliteDate} onChange={e => setMortaliteDate(e.target.value)} /></label>
-           <label>Nombre de sujets<input type="number" min={1} placeholder="Ex. 2" value={mortaliteNombre} onChange={e => setMortaliteNombre(e.target.value)} /></label>
+           <label>Date<input type="date" aria-required="true" value={mortaliteDate} onChange={e => setMortaliteDate(e.target.value)} /></label>
+           <label>Nombre de sujets<input type="number" min={1} placeholder="Ex. 2" aria-required="true" value={mortaliteNombre} onChange={e => setMortaliteNombre(e.target.value)} /></label>
          </div>
-         <div className="poultry-modal-actions">
-           <button type="button" className="poultry-modal-primary" onClick={enregistrerMortalite} disabled={saving}>{saving ? 'Enregistrement...' : '▣ Enregistrer'}</button>
-           <button type="button" className="poultry-modal-secondary" onClick={() => setMortaliteModalOpen(false)}>Annuler</button>
-         </div>
-       </div>
-     </div>
+     </ActionModal>
    )}
 
 {mortaliteEnModification && (
-  <div className="poultry-modal-backdrop poultry-modal-backdrop-front">
-    <div className="poultry-modal poultry-modal-small">
-      <ModalCloseButton onClick={() => setMortaliteEnModification(null)} disabled={saving} />
-      <div className="poultry-modal-header poultry-modal-header-danger">
-        <span className="poultry-modal-icon">✝</span>
-        <div><h2>Modifier la mortalité</h2><p>Corriger les informations enregistrées.</p></div>
-      </div>
+  <ActionModal title={<>Modifier la mortalité</>} subtitle={<>Corriger les informations enregistrées.</>}
+    icon={<PageIcon name="mortalite" />} accent="danger" size="compact"
+    onClose={() => setMortaliteEnModification(null)} saving={saving} onSave={enregistrerModificationMortalite}>
       <div className="poultry-form-stack">
         <label>
           Date
@@ -1583,22 +1545,13 @@ return (
           />
         </label>
       </div>
-      <div className="poultry-modal-actions">
-        <button type="button" className="poultry-modal-primary" onClick={enregistrerModificationMortalite} disabled={saving}>{saving ? 'Enregistrement...' : '▣ Enregistrer la modification'}</button>
-        <button type="button" className="poultry-modal-secondary" onClick={() => setMortaliteEnModification(null)} disabled={saving}>Annuler</button>
-      </div>
-    </div>
-  </div>
+  </ActionModal>
 )}
 
 {livraisonEnModification && (
-  <div className="poultry-modal-backdrop poultry-modal-backdrop-front">
-    <div className="poultry-modal poultry-modal-small">
-      <ModalCloseButton onClick={() => setLivraisonEnModification(null)} disabled={saving} />
-      <div className="poultry-modal-header">
-        <span className="poultry-modal-icon">🚚</span>
-        <div><h2>Modifier la livraison</h2><p>Corriger les informations enregistrées.</p></div>
-      </div>
+  <ActionModal title={<>Modifier la livraison</>} subtitle={<>Corriger les informations enregistrées.</>}
+    icon={<PageIcon name="livraison" />} accent="poultry" size="standard"
+    onClose={() => setLivraisonEnModification(null)} saving={saving} onSave={enregistrerModificationLivraison}>
       <div className="poultry-form-stack">
         <label>
           Date
@@ -1643,51 +1596,30 @@ return (
           />
         </label>
       </div>
-      <div className="poultry-modal-actions">
-        <button type="button" className="poultry-modal-primary" onClick={enregistrerModificationLivraison} disabled={saving}>{saving ? 'Enregistrement...' : '▣ Enregistrer la modification'}</button>
-        <button type="button" className="poultry-modal-secondary" onClick={() => setLivraisonEnModification(null)} disabled={saving}>Annuler</button>
-      </div>
-    </div>
-  </div>
+  </ActionModal>
 )}
 
    {/* Modale pour enregistrer la vente*/}
 {venteModalOpen && (
-  <div className="poultry-modal-backdrop">
-    <div className="poultry-modal poultry-modal-small">
-      <ModalCloseButton onClick={() => setVenteModalOpen(false)} disabled={saving} />
-      <div className="poultry-modal-header">
-        <span className="poultry-modal-icon">€</span>
-        <div><h2>Enregistrer la vente du lot</h2>{selectedLot && <p>{selectedLot.nom}</p>}</div>
-      </div>
+  <ActionModal title={<>Enregistrer la vente du lot</>} subtitle={selectedLot.nom}
+    icon={<PageIcon name="vente" />} accent="poultry" size="compact"
+    onClose={() => setVenteModalOpen(false)} saving={saving} onSave={handleEnregistrerVente}>
       <div className="poultry-form-stack">
         <label>Date de facture<input type="date" value={factureDate} onChange={(e) => setFactureDate(e.target.value)} /></label>
         <label>Montant brut (€)<input type="number" value={resultatBrut} onChange={(e) => setResultatBrut(e.target.value)} placeholder="Ex. 1 250" /></label>
       </div>
-      <div className="poultry-modal-actions">
-        <button type="button" className="poultry-modal-primary" onClick={handleEnregistrerVente} disabled={saving}>{saving ? 'Enregistrement...' : '▣ Enregistrer la vente'}</button>
-        <button type="button" className="poultry-modal-secondary" onClick={() => setVenteModalOpen(false)}>Annuler</button>
-      </div>
-    </div>
-  </div>
+  </ActionModal>
 )}
 
 {/* Modale Autoconsommation */}
 {showAutoconsommationModal && (
-  <div className="poultry-modal-backdrop">
-    <div className="poultry-modal poultry-modal-small">
-      <ModalCloseButton
-        onClick={() => {
+  <ActionModal title={<>Saisir une autoconsommation</>} subtitle={<>Enregistrer une sortie de sujets.</>}
+    icon={<PageIcon name="aliment" />} accent="poultry" size="compact"
+    onClose={() => {
           setShowAutoconsommationModal(false);
           setSelectedLot(null);
           setQuantiteAutoconsommationInput('');
-        }}
-        disabled={saving}
-      />
-      <div className="poultry-modal-header">
-        <span className="poultry-modal-icon">🍽</span>
-        <div><h2>Saisir une autoconsommation</h2><p>Enregistrer une sortie de sujets.</p></div>
-      </div>
+        }} saving={saving}>
       <div className="poultry-form-stack">
         <label>Sélectionner un lot
           <select
@@ -1720,15 +1652,14 @@ return (
       </div>
 
       <div className="poultry-modal-actions">
-        {selectedLot && <button type="button" className="poultry-modal-primary" onClick={handleSaveAutoconsommation} disabled={saving}>{saving ? 'Enregistrement...' : '▣ Enregistrer'}</button>}
+        {selectedLot && <button type="button" className="poultry-modal-primary" onClick={handleSaveAutoconsommation} disabled={saving}>{saving ? 'Enregistrement...' : 'Enregistrer'}</button>}
         <button type="button" className="poultry-modal-secondary" onClick={() => {
             setShowAutoconsommationModal(false);
             setSelectedLot(null);
             setQuantiteAutoconsommationInput('');
           }}>Annuler</button>
       </div>
-    </div>
-  </div>
+  </ActionModal>
 )}
 
 

@@ -2,7 +2,8 @@
   min-width: 0;
   container-type: inline-size;
 }
-.farm-home .fh-aqua .fh-head :is(h2 svg, a),
+.farm-home .fh-card.fh-aqua .fh-head h2 svg,
+.farm-home .fh-aqua .fh-head a,
 .fh-aqua .aq-readings svg {
   color: var(--cyan);
 }

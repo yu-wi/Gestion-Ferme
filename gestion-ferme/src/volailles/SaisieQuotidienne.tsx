@@ -1,4 +1,5 @@
-import PageHeader from '../components/PageHeader';
+import ActionModal from '../components/ActionModal';
+import PageHeader, {PageIcon} from '../components/PageHeader';
 import './SaisieQuotidienne.css';
 import IconeEau from '../aquaponie/IconeEau';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -133,7 +134,7 @@ export default function SaisieQuotidienne() {
   const [filtre, setFiltre] = useState<'tous' | 'attente' | 'saisis'>('tous');
   const [selection, setSelection] = useState('');
   const [ficheMobile, setFicheMobile] = useState(false);
-  const stock = useRef<HTMLDialogElement>(null);
+  const [stockOuvert, setStockOuvert] = useState(false);
   const liste = useRef<HTMLDivElement>(null);
   const fiche = useRef<HTMLElement>(null);
   const [triInverse, setTriInverse] = useState(false);
@@ -678,21 +679,16 @@ export default function SaisieQuotidienne() {
                   <small>À renseigner</small>
                 </div>
               </section>
-              <button className="sq-stock sq-box" onClick={() => stock.current?.showModal()}>
+              <button className="sq-stock sq-box" onClick={() => setStockOuvert(true)}>
                 <IconeEau nom="bassin" />
                 <strong>Stock disponible par aliment</strong>
                 <span>
                   Voir le stock <IconeEau nom="chevron" />
                 </span>
               </button>
-              <dialog ref={stock} aria-labelledby="sq-stock-title">
-                <div className="sq-line">
-                  <h2 id="sq-stock-title">Stock par aliment</h2>
-                  <button aria-label="Fermer" onClick={() => stock.current?.close()}>
-                    ✕
-                  </button>
-                </div>
-                <p>En sacs de 25 kg, tous lots confondus.</p>
+              {stockOuvert && <ActionModal title="Stock par aliment" size="compact"
+                subtitle="En sacs de 25 kg, tous lots confondus." icon={<PageIcon name="stock"/>}
+                onClose={()=>setStockOuvert(false)}>
                 {projection.aliments.length ? (
                   projection.aliments.map((a) => (
                     <div className="sq-stock-line" key={a.aliment}>
@@ -706,7 +702,7 @@ export default function SaisieQuotidienne() {
                   <p>Aucun stock disponible.</p>
                 )}
                 <Link to="/volailles/alimentation">Gérer le stock →</Link>
-              </dialog>
+              </ActionModal>}
             </div>
             <div className={'sq-work' + (ficheMobile && actif ? ' sq-open' : '')}>
               <section className="sq-list sq-box" aria-label="Lots du jour">

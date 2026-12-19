@@ -1,3 +1,4 @@
+import ActionModal from '../components/ActionModal';
 import "./Consommations.css";
 import "./StockCommandes.css";
 import { ActionIcon } from '../components/ActionButton';
@@ -1901,28 +1902,21 @@ export default function DashboardFeed() {
       <section className="feed-panel"><div className="feed-panel-heading"><div><h2>Références alimentaires</h2><p>Consommation prévisionnelle par âge et prix HT d’un sac de 25 kg.</p></div></div><div className="feed-reference-heading"><span>{references.length} référence(s)</span></div><div className="feed-table-wrap"><table className="feed-table feed-reference-table"><thead><tr><th>Aliment</th><th>Âge minimum</th><th>Âge maximum</th><th>Consommation / sujet / jour</th><th>Prix du sac HT</th><th>Actions</th></tr></thead><tbody>{references.map((reference, index) => <tr key={reference.id}><td><span className={`feed-type-icon feed-type-${index % 3}`}>⌁</span>{reference.feed_type}</td><td>{reference.age_min_days} jours</td><td>{reference.age_max_days} jours</td><td>{reference.daily_consumption_g} g</td><td>{(reference.feed_price_ht || 0).toFixed(2)} €</td><td><div className="feed-row-actions"><button type="button" title="Modifier" onClick={() => ouvrirModificationReference(reference)}>✎</button><button type="button" title="Supprimer" onClick={() => supprimerReference(reference)}>🗑</button></div></td></tr>)}{!references.length && <tr><td colSpan={6}><div className="feed-empty">Aucune référence alimentaire. Ajoutez une référence pour préparer vos prévisions.</div></td></tr>}</tbody></table></div></section>      </div>}
 
       {consommationModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <div className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => { setConsommationModalOpen(false); annulerModificationConsommation(); }} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">▥</span>
-              <div>
-                <h2>{consommationEnModification ? "Modifier la consommation" : "Saisir une consommation"}</h2>
-                <p>Enregistrer les sacs consommés par un lot.</p>
-              </div>
-            </div>
+        <ActionModal title={consommationEnModification ? "Modifier la consommation" : "Saisir une consommation"} subtitle={<>Enregistrer les sacs consommés par un lot.</>}
+          icon={<PageIcon name="aliment" />} accent="poultry" size="wide"
+          onClose={() => { setConsommationModalOpen(false); annulerModificationConsommation(); }} saving={saving} onSave={enregistrerConsommation}>
             <div className="poultry-form-grid">
-              <label>Lot<select value={consommationLotId} onChange={(event) => setConsommationLotId(event.target.value)}>
+              <label>Lot<select aria-required="true" value={consommationLotId} onChange={(event) => setConsommationLotId(event.target.value)}>
                 <option value="">Choisir un lot</option>
                 <optgroup label="Lots SICA Madras">{lots.filter((lot) => lot.source === "sica").map((lot) => <option key={`sica-${lot.id}`} value={`sica:${lot.id}`}>{lot.nom}</option>)}</optgroup>
                 <optgroup label="Lots Vente directe">{lots.filter((lot) => lot.source === "vente_directe").map((lot) => <option key={`vente-${lot.id}`} value={`vente_directe:${lot.id}`}>{lot.nom}</option>)}</optgroup>
               </select></label>
-              <label>Date<input type="date" value={consommationDate} onChange={(event) => setConsommationDate(event.target.value)} /></label>
-              <label>Type d’aliment<select value={consommationType} onChange={(event) => setConsommationType(event.target.value)}>
+              <label>Date<input type="date" aria-required="true" value={consommationDate} onChange={(event) => setConsommationDate(event.target.value)} /></label>
+              <label>Type d’aliment<select aria-required="true" value={consommationType} onChange={(event) => setConsommationType(event.target.value)}>
                 <option value="">Choisir un aliment</option>
                 {typesAliment.map((type) => <option key={type} value={type}>{type}</option>)}
               </select></label>
-              <label>Nombre de sacs consommés (25 kg)<input type="number" min={1} step={1} value={consommationSacs} onChange={(event) => setConsommationSacs(event.target.value)} /></label>
+              <label>Nombre de sacs consommés (25 kg)<input type="number" min={1} step={1} aria-required="true" value={consommationSacs} onChange={(event) => setConsommationSacs(event.target.value)} /></label>
             </div>
             {suggestionConsommation && (
               <div className="feed-suggestion">
@@ -1940,18 +1934,18 @@ export default function DashboardFeed() {
                     <div className="direct-sale-product-line-heading">
                       <strong>Aliment de transition</strong>
                       <button
-                        type="button"
+                        type="button" aria-label="Retirer le deuxième aliment"
                         onClick={() => {
                           setAfficherDeuxiemeAliment(false);
                           setConsommationSecondType("");
                           setConsommationSecondSacs("");
                         }}
                       >
-                        ⌫
+                        <PageIcon name="supprimer" />
                       </button>
                     </div>
                     <div className="poultry-form-grid">
-                      <label>Type d’aliment<select value={consommationSecondType} onChange={(event) => setConsommationSecondType(event.target.value)}>
+                      <label>Type d’aliment<select autoFocus value={consommationSecondType} onChange={(event) => setConsommationSecondType(event.target.value)}>
                         <option value="">Choisir un aliment</option>
                         {typesAliment.map((type) => <option key={type} value={type}>{type}</option>)}
                       </select></label>
@@ -1960,7 +1954,7 @@ export default function DashboardFeed() {
                   </div>
                 ) : (
                   <button type="button" className="direct-sale-add-line" onClick={() => setAfficherDeuxiemeAliment(true)}>
-                    ＋ Ajouter un deuxième aliment
+                    <PageIcon name="plus" /> Ajouter un deuxième aliment
                   </button>
                 )}
               </div>
@@ -1968,36 +1962,24 @@ export default function DashboardFeed() {
             <div className="poultry-form-stack feed-note-field">
               <label>Note facultative<input type="text" value={consommationNote} onChange={(event) => setConsommationNote(event.target.value)} /></label>
             </div>
-            <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-primary" onClick={enregistrerConsommation} disabled={saving}>{saving ? "Enregistrement..." : "▣ Enregistrer la consommation"}</button>
-              <button type="button" className="poultry-modal-secondary" onClick={() => { setConsommationModalOpen(false); annulerModificationConsommation(); }}>Annuler</button>
-            </div>
-          </div>
-        </div>
+        </ActionModal>
       )}
 
       {livraisonModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <div className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => { setLivraisonModalOpen(false); annulerModificationLivraison(); }} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon"><PageIcon name="livraison" /></span>
-              <div>
-                <h2>{livraisonEnModification ? "Modifier la livraison" : "Ajouter une livraison au stock"}</h2>
-                <p>Enregistrer une ou plusieurs entrées de sacs de 25 kg.</p>
-              </div>
-            </div>
+        <ActionModal title={livraisonEnModification ? "Modifier la livraison" : "Ajouter une livraison au stock"} subtitle={<>Enregistrer une ou plusieurs entrées de sacs de 25 kg.</>}
+          icon={<PageIcon name="livraison" />} accent="poultry" size="wide"
+          onClose={() => { setLivraisonModalOpen(false); annulerModificationLivraison(); }} saving={saving} onSave={enregistrerLivraison} label="Ajouter au stock">
             <div className="poultry-form-stack">
-              <label>Date<input type="date" value={livraisonDate} onChange={(event) => setLivraisonDate(event.target.value)} /></label>
+              <label>Date<input type="date" aria-required="true" value={livraisonDate} onChange={(event) => setLivraisonDate(event.target.value)} /></label>
             </div>
             {livraisonEnModification ? (
               <>
                 <div className="poultry-form-grid">
-                  <label>Type d’aliment<select value={livraisonType} onChange={(event) => setLivraisonType(event.target.value)}>
+                  <label>Type d’aliment<select aria-required="true" value={livraisonType} onChange={(event) => setLivraisonType(event.target.value)}>
                     <option value="">Choisir un aliment</option>
                     {typesAliment.map((type) => <option key={type} value={type}>{type}</option>)}
                   </select></label>
-                  <label>Nombre de sacs livrés (25 kg)<input type="number" min={1} step={1} value={livraisonSacs} onChange={(event) => setLivraisonSacs(event.target.value)} /></label>
+                  <label>Nombre de sacs livrés (25 kg)<input type="number" min={1} step={1} aria-required="true" value={livraisonSacs} onChange={(event) => setLivraisonSacs(event.target.value)} /></label>
                 </div>
               </>
             ) : (
@@ -2011,11 +1993,11 @@ export default function DashboardFeed() {
                       )}
                     </div>
                     <div className="poultry-form-grid">
-                      <label>Type d’aliment<select value={ligne.feedType} onChange={(event) => setLivraisonLignes((lignes) => lignes.map((item, lineIndex) => lineIndex === index ? { ...item, feedType: event.target.value } : item))}>
+                      <label>Type d’aliment<select aria-required="true" value={ligne.feedType} onChange={(event) => setLivraisonLignes((lignes) => lignes.map((item, lineIndex) => lineIndex === index ? { ...item, feedType: event.target.value } : item))}>
                         <option value="">Choisir un aliment</option>
                         {typesAliment.map((type) => <option key={type} value={type}>{type}</option>)}
                       </select></label>
-                      <label>Nombre de sacs livrés (25 kg)<input type="number" min={1} step={1} value={ligne.sacs} onChange={(event) => setLivraisonLignes((lignes) => lignes.map((item, lineIndex) => lineIndex === index ? { ...item, sacs: event.target.value } : item))} /></label>
+                      <label>Nombre de sacs livrés (25 kg)<input type="number" min={1} step={1} aria-required="true" value={ligne.sacs} onChange={(event) => setLivraisonLignes((lignes) => lignes.map((item, lineIndex) => lineIndex === index ? { ...item, sacs: event.target.value } : item))} /></label>
                     </div>
                   </div>
                 ))}
@@ -2024,15 +2006,10 @@ export default function DashboardFeed() {
                 </button>
               </div>
             )}
-            <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-primary" onClick={enregistrerLivraison} disabled={saving}>{saving ? "Enregistrement..." : "Ajouter au stock"}</button>
-              <button type="button" className="poultry-modal-secondary" onClick={() => { setLivraisonModalOpen(false); annulerModificationLivraison(); }}>Annuler</button>
-            </div>
-          </div>
-        </div>
+        </ActionModal>
       )}
 
-      {historyModal === "consommations" && <div className="poultry-modal-backdrop"><div className="poultry-modal poultry-modal-large feed-history-modal"><ModalCloseButton onClick={() => setHistoryModal(null)} disabled={saving} /><div className="poultry-modal-header"><span className="poultry-modal-icon">▥</span><div><h2>Toutes les consommations</h2><p>{consommations.length} saisie(s) enregistrée(s).</p></div></div><div className="feed-full-history">{consommations.map((item) => { const lotId = item.source_type === "vente_directe" ? item.direct_sale_lot_id : item.lot_id; const lot = lots.find((candidate) => candidate.id === lotId && candidate.source === item.source_type); const lotLabel = lot?.nom || (lotId ? "Lot supprimé" : "Historique sans lot"); return <Mouvement key={item.id} titre={`${lotLabel} · ${item.feed_type}`} sousTitre={`${item.source_type === "vente_directe" ? "Vente directe" : "SICA Madras"} · ${formatDate(item.date)}`} valeur={`-${sacsEntiers(enSacs(item.quantite_kg))} sacs`} onEdit={() => modifierConsommation(item)} onDelete={() => supprimerConsommation(item)} saving={saving} />; })}</div></div></div>}
+      {historyModal === "consommations" && <div className="poultry-modal-backdrop"><div className="poultry-modal poultry-modal-large feed-history-modal"><ModalCloseButton onClick={() => setHistoryModal(null)} disabled={saving} /><div className="poultry-modal-header"><span className="poultry-modal-icon"><PageIcon name="aliment"/></span><div><h2>Toutes les consommations</h2><p>{consommations.length} saisie(s) enregistrée(s).</p></div></div><div className="feed-full-history">{consommations.map((item) => { const lotId = item.source_type === "vente_directe" ? item.direct_sale_lot_id : item.lot_id; const lot = lots.find((candidate) => candidate.id === lotId && candidate.source === item.source_type); const lotLabel = lot?.nom || (lotId ? "Lot supprimé" : "Historique sans lot"); return <Mouvement key={item.id} titre={`${lotLabel} · ${item.feed_type}`} sousTitre={`${item.source_type === "vente_directe" ? "Vente directe" : "SICA Madras"} · ${formatDate(item.date)}`} valeur={`-${sacsEntiers(enSacs(item.quantite_kg))} sacs`} onEdit={() => modifierConsommation(item)} onDelete={() => supprimerConsommation(item)} saving={saving} />; })}</div></div></div>}
 
       {historyModal === "livraisons" && !livraisonModalOpen && (
         <div className="poultry-modal-backdrop">
@@ -2049,7 +2026,7 @@ export default function DashboardFeed() {
 
 
 
-      {referenceModalOpen && <div className="poultry-modal-backdrop poultry-modal-backdrop-front"><div className="poultry-modal poultry-modal-small"><ModalCloseButton onClick={() => setReferenceModalOpen(false)} disabled={saving} /><div className="poultry-modal-header"><span className="poultry-modal-icon">⌁</span><div><h2>{referenceEnModification ? "Modifier la référence" : "Ajouter une référence"}</h2><p>Les tranches d’âge ne doivent pas se chevaucher.</p></div></div><div className="poultry-form-stack"><label>Type d’aliment<input type="text" value={referenceType} onChange={(event) => setReferenceType(event.target.value)} placeholder="Ex. Démarrage" /></label><label>Âge minimum (jours)<input type="number" min={0} step={1} value={referenceAgeMin} onChange={(event) => setReferenceAgeMin(event.target.value)} /></label><label>Âge maximum (jours)<input type="number" min={0} step={1} value={referenceAgeMax} onChange={(event) => setReferenceAgeMax(event.target.value)} /></label><label>Consommation par sujet et par jour (g)<input type="number" min={0.01} step="0.01" value={referenceConso} onChange={(event) => setReferenceConso(event.target.value)} /></label><label>Prix HT d’un sac de 25 kg (€)<input type="number" min={0} step="0.01" value={referencePrix} onChange={(event) => setReferencePrix(event.target.value)} /></label></div><div className="poultry-modal-actions"><button type="button" className="poultry-modal-primary" onClick={enregistrerReference} disabled={saving}>{saving ? "Enregistrement..." : "▣ Enregistrer"}</button><button type="button" className="poultry-modal-secondary" onClick={() => setReferenceModalOpen(false)}>Annuler</button></div></div></div>}
+      {referenceModalOpen && <div className="poultry-modal-backdrop poultry-modal-backdrop-front"><div className="poultry-modal poultry-modal-small"><ModalCloseButton onClick={() => setReferenceModalOpen(false)} disabled={saving} /><div className="poultry-modal-header"><span className="poultry-modal-icon"><PageIcon name="reglages"/></span><div><h2>{referenceEnModification ? "Modifier la référence" : "Ajouter une référence"}</h2><p>Les tranches d’âge ne doivent pas se chevaucher.</p></div></div><div className="poultry-form-stack"><label>Type d’aliment<input type="text" value={referenceType} onChange={(event) => setReferenceType(event.target.value)} placeholder="Ex. Démarrage" /></label><label>Âge minimum (jours)<input type="number" min={0} step={1} value={referenceAgeMin} onChange={(event) => setReferenceAgeMin(event.target.value)} /></label><label>Âge maximum (jours)<input type="number" min={0} step={1} value={referenceAgeMax} onChange={(event) => setReferenceAgeMax(event.target.value)} /></label><label>Consommation par sujet et par jour (g)<input type="number" min={0.01} step="0.01" value={referenceConso} onChange={(event) => setReferenceConso(event.target.value)} /></label><label>Prix HT d’un sac de 25 kg (€)<input type="number" min={0} step="0.01" value={referencePrix} onChange={(event) => setReferencePrix(event.target.value)} /></label></div><div className="poultry-modal-actions"><button type="button" className="poultry-modal-primary" onClick={enregistrerReference} disabled={saving}>{saving ? "Enregistrement..." : "Enregistrer"}</button><button type="button" className="poultry-modal-secondary" onClick={() => setReferenceModalOpen(false)}>Annuler</button></div></div></div>}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient';
 import IconeEau from './IconeEau';
 import { heureMesureValide, heureMartinique, dateMartinique } from '../aquaponie/heureMesure';
 import toast from 'react-hot-toast';
-import ModalCloseButton from '../components/ModalCloseButton';
+import ActionModal,{ModalActions} from '../components/ActionModal';
 type WaterTargetType = 'bassin' | 'cuve';
 export type WaterMeasure = {
   id: string;
@@ -171,7 +171,7 @@ export function MesureEau({
           Date
           <input
             type="date"
-            value={measureForm.measure_date}
+            aria-required="true" value={measureForm.measure_date}
             onChange={(event) => setMeasureForm({ ...measureForm, measure_date: event.target.value })}
           />
         </label>
@@ -179,7 +179,7 @@ export function MesureEau({
           Heure de mesure (Martinique)
           <input
             type="time"
-            value={measureForm.measure_time}
+            aria-required="true" value={measureForm.measure_time}
             onChange={(event) => setMeasureForm({ ...measureForm, measure_time: event.target.value })}
           />
         </label>
@@ -202,7 +202,7 @@ export function MesureEau({
           />
         </label>
         <label>
-          Conductivité
+          Conductivité (µS/cm)
           <input
             type="number"
             step="0.01"
@@ -230,45 +230,5 @@ export function AquaModal({
   onClose: () => void;
   children: ReactNode;
 }) {
-  return (
-    <div className="poultry-modal-backdrop">
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="poultry-modal poultry-modal-medium aquaponie-modal"
-      >
-        <ModalCloseButton onClick={onClose} disabled={disabled} />
-        <div className="poultry-modal-header">
-          <span className="poultry-modal-icon">{icon}</span>
-          <div>
-            <h2>{title}</h2>
-            <p>{subtitle ?? 'Complétez les informations de suivi aquaponique.'}</p>
-          </div>
-        </div>
-        {children}
-      </section>
-    </div>
-  );
-}
-
-export function ModalActions({
-  onSave,
-  onCancel,
-  saving,
-}: {
-  onSave: () => void;
-  onCancel: () => void;
-  saving: boolean;
-}) {
-  return (
-    <div className="poultry-modal-actions">
-      <button type="button" className="poultry-modal-primary" onClick={onSave} disabled={saving}>
-        {saving ? 'Enregistrement...' : 'Enregistrer'}
-      </button>
-      <button type="button" className="poultry-modal-secondary" onClick={onCancel} disabled={saving}>
-        Annuler
-      </button>
-    </div>
-  );
+  return <ActionModal title={title} subtitle={subtitle??'Complétez les informations de suivi aquaponique.'} icon={icon} accent="water" saving={disabled} onClose={onClose}>{children}</ActionModal>
 }

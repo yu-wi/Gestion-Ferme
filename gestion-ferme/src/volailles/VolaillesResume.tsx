@@ -1,3 +1,4 @@
+import ActionModal from '../components/ActionModal';
 import { ChoixEspeceSica } from './ChoixEspeceSica';
 import { erreurEspece, especeSica, type LotAvecEspece, type EspeceSica } from './especeSica';
 import './VolaillesResume.css';
@@ -843,48 +844,35 @@ export default function VolaillesResume() {
       )}
 
       {mortalityModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => setMortalityModalOpen(false)} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon"><PageIcon name="mortalite" /></span>
-              <div><h2>Saisir une mortalité</h2><p>Choisissez un lot SICA Madras ou Vente directe.</p></div>
-            </div>
+        <ActionModal title={<>Saisir une mortalité</>} subtitle={<>Choisissez un lot SICA Madras ou Vente directe.</>}
+          icon={<PageIcon name="mortalite" />} accent="danger" size="compact"
+          onClose={() => setMortalityModalOpen(false)} saving={saving} onSave={saveMortality}>
             <div className="poultry-form-grid">
-              <label>Lot<select value={mortalityLotKey} onChange={(event) => setMortalityLotKey(event.target.value)}>
+              <label>Lot<select aria-required="true" value={mortalityLotKey} onChange={(event) => setMortalityLotKey(event.target.value)}>
                 <option value="">Choisir un lot</option>
                 {allLots.map((lot) => <option key={`${lot.source}-${lot.id}`} value={`${lot.source}:${lot.id}`}>{lot.label} · {formatNombre(lot.restants)} restants</option>)}
               </select></label>
-              <label>Date<input type="date" value={mortalityDate} onChange={(event) => setMortalityDate(event.target.value)} /></label>
-              <label>Nombre<input type="number" min="1" value={mortalityCount} onChange={(event) => setMortalityCount(event.target.value)} /></label>
+              <label>Date<input type="date" aria-required="true" value={mortalityDate} onChange={(event) => setMortalityDate(event.target.value)} /></label>
+              <label>Nombre<input type="number" min="1" aria-required="true" value={mortalityCount} onChange={(event) => setMortalityCount(event.target.value)} /></label>
             </div>
-            <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-secondary" onClick={() => setMortalityModalOpen(false)} disabled={saving}>Annuler</button>
-              <button type="button" className="poultry-modal-primary" onClick={saveMortality} disabled={saving}>{saving ? "Enregistrement..." : "Enregistrer"}</button>
-            </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
 
       {feedModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => setFeedModalOpen(false)} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon"><PageIcon name="aliment" /></span>
-              <div><h2>Saisir une consommation</h2><p>Enregistrer les sacs consommés par un lot.</p></div>
-            </div>
+        <ActionModal title={<>Saisir une consommation</>} subtitle={<>Enregistrer les sacs consommés par un lot.</>}
+          icon={<PageIcon name="aliment" />} accent="poultry" size="wide"
+          onClose={() => setFeedModalOpen(false)} saving={saving} onSave={saveFeedConsumption}>
             <div className="poultry-form-grid">
-              <label>Lot<select value={feedLotKey} onChange={(event) => setFeedLotKey(event.target.value)}>
+              <label>Lot<select aria-required="true" value={feedLotKey} onChange={(event) => setFeedLotKey(event.target.value)}>
                 <option value="">Choisir un lot</option>
                 {allLots.map((lot) => <option key={`${lot.source}-${lot.id}`} value={`${lot.source}:${lot.id}`}>{lot.label}</option>)}
               </select></label>
-              <label>Date<input type="date" value={feedDate} onChange={(event) => setFeedDate(event.target.value)} /></label>
-              <label>Aliment<select value={feedType} onChange={(event) => setFeedType(event.target.value)}>
+              <label>Date<input type="date" aria-required="true" value={feedDate} onChange={(event) => setFeedDate(event.target.value)} /></label>
+              <label>Aliment<select aria-required="true" value={feedType} onChange={(event) => setFeedType(event.target.value)}>
                 <option value="">Choisir un aliment</option>
                 {feedTypes.map((type) => <option key={type} value={type}>{type}</option>)}
               </select></label>
-              <label>Sacs consommés (25 kg)<input type="number" min="1" step="1" value={feedBags} onChange={(event) => setFeedBags(event.target.value)} /></label>
+              <label>Sacs consommés (25 kg)<input type="number" min="1" step="1" aria-required="true" value={feedBags} onChange={(event) => setFeedBags(event.target.value)} /></label>
             </div>
             {feedSuggestion && (
               <div className="feed-suggestion">
@@ -903,18 +891,18 @@ export default function VolaillesResume() {
                   <div className="direct-sale-product-line-heading">
                     <strong>Aliment de transition</strong>
                     <button
-                      type="button"
+                      type="button" aria-label="Retirer le deuxième aliment"
                       onClick={() => {
                         setShowSecondFeed(false);
                         setFeedSecondType("");
                         setFeedSecondBags("");
                       }}
                     >
-                      ⌫
+                      <PageIcon name="supprimer" />
                     </button>
                   </div>
                   <div className="poultry-form-grid">
-                    <label>Aliment<select value={feedSecondType} onChange={(event) => setFeedSecondType(event.target.value)}>
+                    <label>Aliment<select autoFocus value={feedSecondType} onChange={(event) => setFeedSecondType(event.target.value)}>
                       <option value="">Choisir un aliment</option>
                       {feedTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                     </select></label>
@@ -923,31 +911,22 @@ export default function VolaillesResume() {
                 </div>
               ) : (
                 <button type="button" className="direct-sale-add-line" onClick={() => setShowSecondFeed(true)}>
-                  ＋ Ajouter un deuxième aliment
+                  <PageIcon name="plus" /> Ajouter un deuxième aliment
                 </button>
               )}
             </div>
             <div className="poultry-form-stack feed-note-field">
               <label>Note facultative<input type="text" value={feedNote} onChange={(event) => setFeedNote(event.target.value)} /></label>
             </div>
-            <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-secondary" onClick={() => setFeedModalOpen(false)} disabled={saving}>Annuler</button>
-              <button type="button" className="poultry-modal-primary" onClick={saveFeedConsumption} disabled={saving}>{saving ? "Enregistrement..." : "Enregistrer"}</button>
-            </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
 
       {feedDeliveryModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => setFeedDeliveryModalOpen(false)} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon"><PageIcon name="livraison" /></span>
-              <div><h2>Ajouter une livraison d'aliment</h2><p>Enregistrer une entrée de sacs de 25 kg dans le stock.</p></div>
-            </div>
+        <ActionModal title={<>Ajouter une livraison d'aliment</>} subtitle={<>Enregistrer une entrée de sacs de 25 kg dans le stock.</>}
+          icon={<PageIcon name="livraison" />} accent="poultry" size="wide"
+          onClose={() => setFeedDeliveryModalOpen(false)} saving={saving} onSave={saveFeedDelivery} label="Ajouter au stock">
             <div className="poultry-form-stack">
-              <label>Date<input type="date" value={deliveryDate} onChange={(event) => setDeliveryDate(event.target.value)} /></label>
+              <label>Date<input type="date" aria-required="true" value={deliveryDate} onChange={(event) => setDeliveryDate(event.target.value)} /></label>
             </div>
             <div className="direct-sale-product-lines feed-delivery-lines">
               {deliveryLines.map((line, index) => (
@@ -955,38 +934,29 @@ export default function VolaillesResume() {
                   <div className="direct-sale-product-line-heading">
                     <strong>Aliment {index + 1}</strong>
                     {deliveryLines.length > 1 && (
-                      <button type="button" onClick={() => setDeliveryLines((lines) => lines.filter((_, lineIndex) => lineIndex !== index))}>⌫</button>
+                      <button type="button" aria-label="Retirer cet aliment" onClick={() => setDeliveryLines((lines) => lines.filter((_, lineIndex) => lineIndex !== index))}><PageIcon name="supprimer" /></button>
                     )}
                   </div>
                   <div className="poultry-form-grid">
-                    <label>Aliment<select value={line.feedType} onChange={(event) => setDeliveryLines((lines) => lines.map((item, lineIndex) => lineIndex === index ? { ...item, feedType: event.target.value } : item))}>
+                    <label>Aliment<select aria-required="true" value={line.feedType} onChange={(event) => setDeliveryLines((lines) => lines.map((item, lineIndex) => lineIndex === index ? { ...item, feedType: event.target.value } : item))}>
                       <option value="">Choisir un aliment</option>
                       {feedTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                     </select></label>
-                    <label>Sacs livrés (25 kg)<input type="number" min="1" step="1" value={line.sacs} onChange={(event) => setDeliveryLines((lines) => lines.map((item, lineIndex) => lineIndex === index ? { ...item, sacs: event.target.value } : item))} /></label>
+                    <label>Sacs livrés (25 kg)<input type="number" min="1" step="1" aria-required="true" value={line.sacs} onChange={(event) => setDeliveryLines((lines) => lines.map((item, lineIndex) => lineIndex === index ? { ...item, sacs: event.target.value } : item))} /></label>
                   </div>
                 </div>
               ))}
               <button type="button" className="direct-sale-add-line" onClick={() => setDeliveryLines((lines) => [...lines, nouvelleLigneLivraison()])}>
-                ＋ Ajouter un autre aliment
+                <PageIcon name="plus" /> Ajouter un autre aliment
               </button>
             </div>
-            <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-secondary" onClick={() => setFeedDeliveryModalOpen(false)} disabled={saving}>Annuler</button>
-              <button type="button" className="poultry-modal-primary" onClick={saveFeedDelivery} disabled={saving}>{saving ? "Enregistrement..." : "Ajouter au stock"}</button>
-            </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
 
       {newLotChoiceModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => setNewLotChoiceModalOpen(false)} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon"><PageIcon name="plus" /></span>
-              <div><h2>Nouveau lot</h2><p>Choisissez le type de lot à créer.</p></div>
-            </div>
+        <ActionModal title={<>Nouveau lot</>} subtitle={<>Choisissez le type de lot à créer.</>}
+          icon={<PageIcon name="plus" />} accent="poultry" size="compact"
+          onClose={() => setNewLotChoiceModalOpen(false)} saving={saving}>
             <div className="poultry-shortcuts">
               <button type="button" onClick={() => { setNewLotChoiceModalOpen(false); openNewSicaLot(); }}>
                 <span><PageIcon name="lots" /></span><div><strong>Lot SICA Madras</strong><small>Coopérative</small></div>
@@ -995,57 +965,38 @@ export default function VolaillesResume() {
                 <span><PageIcon name="vente" /></span><div><strong>Lot Vente directe</strong><small>Poulets ou pintades</small></div>
               </button>
             </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
 
       {newSicaLotModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => setNewSicaLotModalOpen(false)} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon"><PageIcon name="lots" /></span>
-              <div><h2>Nouveau lot SICA Madras</h2><p>Créer un lot de production coopérative.</p></div>
-            </div>
+        <ActionModal title={<>Nouveau lot SICA Madras</>} subtitle={<>Créer un lot de production coopérative.</>}
+          icon={<PageIcon name="lots" />} accent="poultry" size="standard"
+          onClose={() => setNewSicaLotModalOpen(false)} saving={saving} onSave={saveNewSicaLot} label="Créer le lot">
             <div className="poultry-form-grid">
-              <label>N° lot<input type="text" value={newSicaName} onChange={(event) => setNewSicaName(event.target.value)} placeholder="Ex. 2426" /></label>
+              <label>N° lot<input type="text" aria-required="true" value={newSicaName} onChange={(event) => setNewSicaName(event.target.value)} placeholder="Ex. 2426" /></label>
               <ChoixEspeceSica valeur={newSicaSpecies} changer={setNewSicaSpecies} />
-              <label>Bâtiment<input type="text" value={newSicaBuilding} onChange={(event) => setNewSicaBuilding(event.target.value)} placeholder="Ex. 972AFV" /></label>
-              <label>Date d'arrivée<input type="date" value={newSicaArrivalDate} onChange={(event) => setNewSicaArrivalDate(event.target.value)} /></label>
-              <label>Effectif<input type="number" min="1" step="1" value={newSicaQuantity} onChange={(event) => setNewSicaQuantity(event.target.value)} /></label>
+              <label>Bâtiment<input type="text" aria-required="true" value={newSicaBuilding} onChange={(event) => setNewSicaBuilding(event.target.value)} placeholder="Ex. 972AFV" /></label>
+              <label>Date d'arrivée<input type="date" aria-required="true" value={newSicaArrivalDate} onChange={(event) => setNewSicaArrivalDate(event.target.value)} /></label>
+              <label>Effectif<input type="number" min="1" step="1" aria-required="true" value={newSicaQuantity} onChange={(event) => setNewSicaQuantity(event.target.value)} /></label>
             </div>
-            <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-secondary" onClick={() => setNewSicaLotModalOpen(false)} disabled={saving}>Annuler</button>
-              <button type="button" className="poultry-modal-primary" onClick={saveNewSicaLot} disabled={saving}>{saving ? "Enregistrement..." : "Créer le lot"}</button>
-            </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
 
       {newDirectLotModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-medium">
-            <ModalCloseButton onClick={() => setNewDirectLotModalOpen(false)} disabled={saving} />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon"><PageIcon name="vente" /></span>
-              <div><h2>Nouveau lot Vente directe</h2><p>Créer un lot destiné à la vente directe.</p></div>
-            </div>
+        <ActionModal title={<>Nouveau lot Vente directe</>} subtitle={<>Créer un lot destiné à la vente directe.</>}
+          icon={<PageIcon name="vente" />} accent="poultry" size="standard"
+          onClose={() => setNewDirectLotModalOpen(false)} saving={saving} onSave={saveNewDirectLot} label="Créer le lot">
             <div className="poultry-form-grid">
-              <label>N° lot<input type="text" value={newDirectName} onChange={(event) => setNewDirectName(event.target.value)} placeholder="Ex. P2426" /></label>
+              <label>N° lot<input type="text" aria-required="true" value={newDirectName} onChange={(event) => setNewDirectName(event.target.value)} placeholder="Ex. P2426" /></label>
               <label>Espèce<select value={newDirectSpecies} onChange={(event) => setNewDirectSpecies(event.target.value as DirectLot["species"])}>
                 <option value="poulet">Poulets</option>
                 <option value="pintade">Pintades</option>
               </select></label>
-              <label>Emplacement<input type="text" value={newDirectLocation} onChange={(event) => setNewDirectLocation(event.target.value)} placeholder="Ex. Loge 1" /></label>
-              <label>Date d'arrivée<input type="date" value={newDirectArrivalDate} onChange={(event) => setNewDirectArrivalDate(event.target.value)} /></label>
-              <label>Effectif<input type="number" min="1" step="1" value={newDirectQuantity} onChange={(event) => setNewDirectQuantity(event.target.value)} /></label>
+              <label>Emplacement<input type="text" aria-required="true" value={newDirectLocation} onChange={(event) => setNewDirectLocation(event.target.value)} placeholder="Ex. Loge 1" /></label>
+              <label>Date d'arrivée<input type="date" aria-required="true" value={newDirectArrivalDate} onChange={(event) => setNewDirectArrivalDate(event.target.value)} /></label>
+              <label>Effectif<input type="number" min="1" step="1" aria-required="true" value={newDirectQuantity} onChange={(event) => setNewDirectQuantity(event.target.value)} /></label>
             </div>
-            <div className="poultry-modal-actions">
-              <button type="button" className="poultry-modal-secondary" onClick={() => setNewDirectLotModalOpen(false)} disabled={saving}>Annuler</button>
-              <button type="button" className="poultry-modal-primary" onClick={saveNewDirectLot} disabled={saving}>{saving ? "Enregistrement..." : "Créer le lot"}</button>
-            </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
     </div>
   );

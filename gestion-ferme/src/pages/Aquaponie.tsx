@@ -1,6 +1,6 @@
 import {toNumberOrNull,statutBassin as statusLabel} from '../aquaponie/situationEau'
 import { ActionIcon } from '../components/ActionButton';
-import PageHeader from '../components/PageHeader';
+import PageHeader, {PageIcon} from '../components/PageHeader';
 import Poissons from '../aquaponie/Poissons';
 import AjoutsEauCircuit from '../aquaponie/AjoutsEauCircuit';
 import {useSearchParams} from 'react-router-dom';
@@ -13,7 +13,8 @@ import AjoutsProduitsEau from '../aquaponie/AjoutsProduitsEau';
 import AnalyseEau from '../aquaponie/AnalyseEau';
 import { chargerPages } from '../volailles/chargerPages';
 import {trierMesuresEau} from '../aquaponie/heureMesure'
-import {MesureEau,AquaModal,ModalActions,type WaterMeasure} from '../aquaponie/MesureEau'
+import {ModalActions} from '../components/ActionModal'
+import {MesureEau,AquaModal,type WaterMeasure} from '../aquaponie/MesureEau'
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { supabase } from "../supabaseClient";
@@ -575,7 +576,7 @@ export default function Aquaponie() {
       )}
 
       {modal === "bassin" && (
-        <AquaModal title={editingId ? "Modifier le bassin" : "Ajouter un bassin"} icon="▣" onClose={closeModal}>
+        <AquaModal title={editingId ? "Modifier le bassin" : "Ajouter un bassin"} icon={<PageIcon name="bassin"/>} disabled={saving} onClose={closeModal}>
           <div className="aquaponie-form-grid">
             <label>Nom<input value={basinForm.name} onChange={(event) => setBasinForm({ ...basinForm, name: event.target.value })} placeholder="Ex. Bassin 1" /></label>
             <label>Espèce<input value={basinForm.species} onChange={(event) => setBasinForm({ ...basinForm, species: event.target.value })} placeholder="Ex. Tilapia" /></label>
@@ -590,7 +591,7 @@ export default function Aquaponie() {
       )}
 
       {modal === "cuve" && (
-        <AquaModal title={editingId ? "Modifier la cuve" : "Ajouter une cuve"} icon="≈" onClose={closeModal}>
+        <AquaModal title={editingId ? "Modifier la cuve" : "Ajouter une cuve"} icon={<PageIcon name="cuve"/>} disabled={saving} onClose={closeModal}>
           <div className="aquaponie-form-grid">
             <label>Nom<input value={tankForm.name} onChange={(event) => setTankForm({ ...tankForm, name: event.target.value })} placeholder="Ex. Citerne réserve 1" /></label>
             <label>Capacité eau (L)<input type="number" min="0" step="1" value={tankForm.water_capacity_l} onChange={(event) => setTankForm({ ...tankForm, water_capacity_l: event.target.value })} /></label>
@@ -607,7 +608,7 @@ export default function Aquaponie() {
         onSaved={m=>setMesures(rows=>trierMesuresEau([m,...rows.filter(row=>row.id!==m.id)]))}/>}
 
       {modal === "culture" && (
-        <AquaModal title={editingId ? "Modifier la culture" : "Ajouter une culture"} icon="🌱" onClose={closeModal}>
+        <AquaModal title={editingId ? "Modifier la culture" : "Ajouter une culture"} icon={<PageIcon name="plante"/>} disabled={saving} onClose={closeModal}>
           <div className="aquaponie-form-grid">
             <label>Culture<input value={cultureForm.name} onChange={(event) => setCultureForm({ ...cultureForm, name: event.target.value })} placeholder="Ex. Salade" /></label>
             <label>Variété<input value={cultureForm.variety} onChange={(event) => setCultureForm({ ...cultureForm, variety: event.target.value })} placeholder="Ex. Batavia" /></label>
@@ -623,7 +624,7 @@ export default function Aquaponie() {
       )}
 
       {modal === "recolte" && (
-        <AquaModal title={editingId ? "Modifier la récolte" : "Saisir une récolte"} icon="✓" onClose={closeModal}>
+        <AquaModal title={editingId ? "Modifier la récolte" : "Saisir une récolte"} icon={<PageIcon name="recolte"/>} disabled={saving} onClose={closeModal}>
           <div className="aquaponie-form-grid">
             <label>Culture<select value={harvestForm.culture_id} onChange={(event) => setHarvestForm({ ...harvestForm, culture_id: event.target.value })}><option value="">Non liée</option>{cultures.map((culture) => <option key={culture.id} value={culture.id}>{culture.name}</option>)}</select></label>
             <label>Date<input type="date" value={harvestForm.harvest_date} onChange={(event) => setHarvestForm({ ...harvestForm, harvest_date: event.target.value })} /></label>

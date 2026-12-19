@@ -1,3 +1,4 @@
+import ActionModal from '../components/ActionModal';
 import SituationAquaponie from './SituationAquaponie'
 import {rappelsEau} from '../aquaponie/situationEau'
 import {trierMesuresEau} from '../aquaponie/heureMesure'
@@ -17,7 +18,6 @@ import { Link } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 import toast from "react-hot-toast";
 import { supabase } from "../supabaseClient";
-import ModalCloseButton from "../components/ModalCloseButton";
 type AccueilProps = {
   userName: string;
 };
@@ -1285,23 +1285,9 @@ const Accueil: React.FC<AccueilProps> = () => {
         )}
       </section>
       {taskModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-small">
-            <ModalCloseButton
-              onClick={() => setTaskModalOpen(false)}
-              disabled={saving}
-            />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">
-                <PageIcon name="taches" />
-              </span>
-              <div>
-                <h2>
-                  {editingTaskId ? "Modifier la tâche" : "Ajouter une tâche"}
-                </h2>
-                <p>Notez une action à suivre sur l’exploitation.</p>
-              </div>
-            </div>
+        <ActionModal title={editingTaskId ? "Modifier la tâche" : "Ajouter une tâche"} subtitle={<>Notez une action à suivre sur l’exploitation.</>}
+          icon={<PageIcon name="taches" />} accent="planning" size="compact"
+          onClose={() => setTaskModalOpen(false)} saving={saving} onSave={saveTask}>
             <div className="poultry-form-stack">
               <label>
                 Titre
@@ -1356,44 +1342,13 @@ const Accueil: React.FC<AccueilProps> = () => {
                 </select>
               </label>
             </div>
-            <div className="poultry-modal-actions">
-              <button
-                type="button"
-                className="poultry-modal-primary"
-                onClick={saveTask}
-                disabled={saving}
-              >
-                Enregistrer
-              </button>
-              <button
-                type="button"
-                className="poultry-modal-secondary"
-                onClick={() => setTaskModalOpen(false)}
-                disabled={saving}
-              >
-                Annuler
-              </button>
-            </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
 
       {noteModalOpen && (
-        <div className="poultry-modal-backdrop">
-          <section className="poultry-modal poultry-modal-small">
-            <ModalCloseButton
-              onClick={() => setNoteModalOpen(false)}
-              disabled={saving}
-            />
-            <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">
-                <PageIcon name="releve" />
-              </span>
-              <div>
-                <h2>{editingNoteId ? "Modifier la note" : "Nouvelle note"}</h2>
-                <p>Conservez une information importante.</p>
-              </div>
-            </div>
+        <ActionModal title={editingNoteId ? "Modifier la note" : "Nouvelle note"} subtitle={<>Conservez une information importante.</>}
+          icon={<PageIcon name="releve" />} accent="planning" size="compact"
+          onClose={() => setNoteModalOpen(false)} saving={saving} onSave={saveNote}>
             <div className="poultry-form-stack">
               <label>
                 Titre
@@ -1446,58 +1401,13 @@ const Accueil: React.FC<AccueilProps> = () => {
                 Épingler la note
               </label>
             </div>
-            <div className="poultry-modal-actions">
-              <button
-                type="button"
-                className="poultry-modal-primary"
-                onClick={saveNote}
-                disabled={saving}
-              >
-                Enregistrer
-              </button>
-              <button
-                type="button"
-                className="poultry-modal-secondary"
-                onClick={() => setNoteModalOpen(false)}
-                disabled={saving}
-              >
-                Annuler
-              </button>
-            </div>
-          </section>
-        </div>
+        </ActionModal>
       )}
 
       {meteoOpen && (
-        <div
-          className="poultry-modal-backdrop"
-          onClick={() => setMeteoOpen(false)}
-        >
-          <div
-            className="weather-modal"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="weather-modal-close"
-              onClick={() => setMeteoOpen(false)}
-              aria-label="Fermer"
-            >
-              ×
-            </button>
-            <div className="weather-modal-heading">
-              <span>
-                <PageIcon name={meteo ? iconeMeteo(meteo.code) : "nuage"} />
-              </span>
-              <div>
-                <h2>Météo à Sainte-Luce</h2>
-                <p>
-                  {meteo
-                    ? `${meteoCode(meteo.code).label} · Ressenti ${Math.round(meteo.ressenti)} °C`
-                    : "Prévisions temporairement indisponibles."}
-                </p>
-              </div>
-            </div>
+        <ActionModal title="Météo à Sainte-Luce" outside onClose={()=>setMeteoOpen(false)}
+          icon={<PageIcon name={meteo ? iconeMeteo(meteo.code) : "nuage"} />}
+          subtitle={meteo ? `${meteoCode(meteo.code).label} · Ressenti ${Math.round(meteo.ressenti)} °C` : "Prévisions temporairement indisponibles."}>
             {meteo && (
               <>
                 <div className="weather-current">
@@ -1530,8 +1440,7 @@ const Accueil: React.FC<AccueilProps> = () => {
                 </div>
               </>
             )}
-          </div>
-        </div>
+        </ActionModal>
       )}
     </div>
   );

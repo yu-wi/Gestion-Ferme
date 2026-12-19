@@ -397,7 +397,7 @@ export default function Historique() {
         <div className="poultry-modal-backdrop">
           <section className="poultry-modal poultry-modal-small" role="dialog" aria-modal="true" aria-labelledby="titre-espece">
             <ModalCloseButton onClick={() => setLotEspece(null)} disabled={saving} />
-            <h2 id="titre-espece">Espèce du lot {lotEspece.nom}</h2>
+            <div className="poultry-modal-header"><span className="poultry-modal-icon"><PageIcon name="volaille"/></span><h2 id="titre-espece">Espèce du lot {lotEspece.nom}</h2></div>
             <div className="poultry-form-stack">
               <ChoixEspeceSica valeur={espece} changer={setEspece} />
             </div>
@@ -608,7 +608,7 @@ export default function Historique() {
               fetchLots();
             }} />
             <div className="poultry-modal-header">
-              <span className="poultry-modal-icon">€</span>
+              <span className="poultry-modal-icon"><PageIcon name="analyse"/></span>
               <div><h2>Gestion des charges</h2><p>Ajouter, consulter ou modifier les charges des lots archivés.</p></div>
             </div>
             <Charges lotIdsFiltres={lotsAffiches.map((lot) => lot.id)} lotInitialId={saisieCharge?.lotId} categorieInitiale={saisieCharge?.categorie} ouvrirAjout={!!saisieCharge} />
@@ -645,12 +645,12 @@ function HistoryInputModal({
     <div className="poultry-modal-backdrop">
       <div className="poultry-modal poultry-modal-small">
         <ModalCloseButton onClick={onClose} disabled={saving} />
-        <div className="poultry-modal-header"><span className="poultry-modal-icon">{icon}</span><div><h2>{title}</h2><p>Compléter les données du lot archivé.</p></div></div>
+        <div className="poultry-modal-header"><span className="poultry-modal-icon"><PageIcon name={icon==="€"?"analyse":"lots"}/></span><div><h2>{title}</h2><p>Compléter les données du lot archivé.</p></div></div>
         <div className="poultry-form-stack">
           <label>Lot<select value={selectedLot?.id || ""} onChange={(event) => onLotChange(lots.find((lot) => lot.id === event.target.value) || null)}><option value="">-- Choisir un lot --</option>{lots.map((lot) => <option key={lot.id} value={lot.id}>{lot.nom} · {lot.batiment}</option>)}</select></label>
           {selectedLot && <label>{label}<input type="number" step="0.01" value={value} onChange={(event) => onValueChange(event.target.value)} /></label>}
         </div>
-        <div className="poultry-modal-actions">{selectedLot && <button type="button" className="poultry-modal-primary" onClick={onSave} disabled={saving}>{saving ? "Enregistrement..." : "▣ Enregistrer"}</button>}<button type="button" className="poultry-modal-secondary" onClick={onClose}>Annuler</button></div>
+        <div className="poultry-modal-actions">{selectedLot && <button type="button" className="poultry-modal-primary" onClick={onSave} disabled={saving}>{saving ? "Enregistrement..." : "Enregistrer"}</button>}<button type="button" className="poultry-modal-secondary" onClick={onClose}>Annuler</button></div>
       </div>
     </div>
   );

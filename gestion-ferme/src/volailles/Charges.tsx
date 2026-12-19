@@ -1,3 +1,4 @@
+import { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { chargerTarifsFiges } from "./tarifsFigesService";
 import type { TarifsFiges } from "./tarifsFiges";
@@ -445,7 +446,7 @@ function ChargeFormModal({
       <div className="poultry-modal poultry-modal-small">
         <ModalCloseButton onClick={onClose} disabled={saving} />
         <div className="poultry-modal-header">
-          <span className="poultry-modal-icon">€</span>
+          <span className="poultry-modal-icon"><PageIcon name="analyse"/></span>
           <div><h2>{title}</h2><p>Lot {lotName}</p></div>
         </div>
         <div className="poultry-form-stack">
@@ -457,7 +458,7 @@ function ChargeFormModal({
           <label>Montant (€)<input type="number" min={0.01} step="0.01" value={montant || ""} onChange={(event) => onMontantChange(Number(event.target.value))} /></label>
         </div>
         <div className="poultry-modal-actions">
-          <button type="button" className="poultry-modal-primary" onClick={onSave} disabled={saving || (!!lots && !lots.some((lot) => lot.id === lotId))}>{saving ? "Enregistrement..." : "▣ Enregistrer"}</button>
+          <button type="button" className="poultry-modal-primary" onClick={onSave} disabled={saving || (!!lots && !lots.some((lot) => lot.id === lotId))}>{saving ? "Enregistrement..." : "Enregistrer"}</button>
           <button type="button" className="poultry-modal-secondary" onClick={onClose}>Annuler</button>
         </div>
       </div>

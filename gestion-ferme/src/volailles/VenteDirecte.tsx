@@ -1,13 +1,13 @@
 import { ActionIcon } from '../components/ActionButton';
 import PageHeader, { PageIcon } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+
 import { useLocation } from "react-router-dom";
 import { verifierDoublonLivraisonDirecte } from "./controlesCoherenceService";
 import toast from "react-hot-toast";
 import LotActionsMenu from '../components/LotActionsMenu';
 import { prochaineCommande } from './livraisonPrevue';
-import ModalCloseButton from "../components/ModalCloseButton";
+import ActionModal,{ModalActions} from '../components/ActionModal';
 import { formatMontant, formatNombre } from "../outils/formatNombre";
 import { supabase } from "../supabaseClient";
 
@@ -1454,32 +1454,32 @@ export default function VenteDirecte() {
       )}
 
       {lotModal && (
-        <DirectModal title={editingLotId ? "Modifier le lot" : "Ajouter un lot"} subtitle="Ce lot restera séparé des lots destinés à la coopérative." icon="♧" onClose={() => setLotModal(false)}>
+        <ActionModal outside saving={saving} title={editingLotId ? "Modifier le lot" : "Nouveau lot Vente directe"} subtitle="Ce lot restera séparé des lots destinés à la coopérative." icon={<PageIcon name="lots" />} onClose={() => setLotModal(false)}>
           <div className="direct-sale-form-grid">
-            <label>Nom du lot<input value={lotForm.name} onChange={(event) => setLotForm({ ...lotForm, name: event.target.value })} placeholder="Ex. Pintades juillet" /></label>
+            <label>Nom du lot<input aria-required="true" value={lotForm.name} onChange={(event) => setLotForm({ ...lotForm, name: event.target.value })} placeholder="Ex. Pintades juillet" /></label>
             <label>Espèce<select value={lotForm.species} onChange={(event) => setLotForm({ ...lotForm, species: event.target.value as DirectLot["species"] })}><option value="poulet">Poulets</option><option value="pintade">Pintades</option></select></label>
-            <label>Date d’arrivée<input type="date" value={lotForm.arrival_date} onChange={(event) => setLotForm({ ...lotForm, arrival_date: event.target.value })} /></label>
-            <label>Effectif initial<input type="number" min="1" value={lotForm.initial_quantity} onChange={(event) => setLotForm({ ...lotForm, initial_quantity: event.target.value })} placeholder="Ex. 80" /></label>
+            <label>Date d’arrivée<input type="date" aria-required="true" value={lotForm.arrival_date} onChange={(event) => setLotForm({ ...lotForm, arrival_date: event.target.value })} /></label>
+            <label>Effectif initial<input type="number" min="1" aria-required="true" value={lotForm.initial_quantity} onChange={(event) => setLotForm({ ...lotForm, initial_quantity: event.target.value })} placeholder="Ex. 80" /></label>
             <label className="direct-sale-field-wide">Emplacement<input value={lotForm.location} onChange={(event) => setLotForm({ ...lotForm, location: event.target.value })} placeholder="Ex. Parc 1" /></label>
             <label className="direct-sale-field-wide">Note<textarea value={lotForm.notes} onChange={(event) => setLotForm({ ...lotForm, notes: event.target.value })} /></label>
           </div>
-          <ModalActions saving={saving} onCancel={() => setLotModal(false)} onSave={saveLot} label={editingLotId ? "Enregistrer les modifications" : "Enregistrer le lot"} />
-        </DirectModal>
+          <ModalActions saving={saving} onCancel={() => setLotModal(false)} onSave={saveLot} label={editingLotId ? "Enregistrer les modifications" : "Créer le lot"} />
+        </ActionModal>
       )}
 
       {customerModal && (
-        <DirectModal title={editingCustomerId ? "Modifier le client" : "Ajouter un client"} subtitle="Le client sera proposé dans les commandes et les livraisons." icon="♙" onClose={() => setCustomerModal(false)}>
+        <ActionModal outside saving={saving} title={editingCustomerId ? "Modifier le client" : "Ajouter un client"} subtitle="Le client sera proposé dans les commandes et les livraisons." icon={<PageIcon name="vente" />} onClose={() => setCustomerModal(false)}>
           <div className="direct-sale-form-grid">
             <label className="direct-sale-field-wide">Nom<input value={customerForm.name} onChange={(event) => setCustomerForm({ ...customerForm, name: event.target.value })} placeholder="Nom du client ou de l’établissement" /></label>
             <label className="direct-sale-field-wide">Téléphone<input value={customerForm.phone} onChange={(event) => setCustomerForm({ ...customerForm, phone: event.target.value })} placeholder="Numéro de téléphone" /></label>
             <label className="direct-sale-field-wide">Note<textarea value={customerForm.notes} onChange={(event) => setCustomerForm({ ...customerForm, notes: event.target.value })} /></label>
           </div>
           <ModalActions saving={saving} onCancel={() => setCustomerModal(false)} onSave={saveCustomer} label={editingCustomerId ? "Enregistrer les modifications" : "Enregistrer le client"} />
-        </DirectModal>
+        </ActionModal>
       )}
 
       {orderModal && (
-        <DirectModal title={editingOrderBatch ? "Modifier la commande" : "Nouvelle commande"} subtitle="Ajoutez un ou plusieurs produits pour le même client." icon="▤" onClose={() => setOrderModal(false)}>
+        <ActionModal outside saving={saving} title={editingOrderBatch ? "Modifier la commande" : "Nouvelle commande"} subtitle="Ajoutez un ou plusieurs produits pour le même client." icon={<PageIcon name="releve" />} size="wide" onClose={() => setOrderModal(false)}>
           <div className="direct-sale-form-grid">
             <label>Client<select value={orderForm.customer_id} onChange={(event) => setOrderForm({ ...orderForm, customer_id: event.target.value })}><option value="">Choisir un client</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label>
             <label>Date souhaitée<input type="date" value={orderForm.delivery_date} onChange={(event) => setOrderForm({ ...orderForm, delivery_date: event.target.value })} /></label>
@@ -1505,11 +1505,11 @@ export default function VenteDirecte() {
             <button type="button" className="direct-sale-add-line" onClick={() => setOrderLines((lines) => [...lines, emptyOrderLine()])}>＋ Ajouter un produit</button>
           </div>
           <ModalActions saving={saving} onCancel={() => setOrderModal(false)} onSave={saveOrder} label={editingOrderBatch ? "Enregistrer les modifications" : "Enregistrer la commande"} />
-        </DirectModal>
+        </ActionModal>
       )}
 
       {deliveryModal && (
-        <DirectModal title={editingDeliveryBatch ? "Modifier la livraison" : "Enregistrer une livraison"} subtitle="Ajoutez plusieurs produits pour le même client si nécessaire." icon="🚚" onClose={() => setDeliveryModal(false)}>
+        <ActionModal outside saving={saving} title={editingDeliveryBatch ? "Modifier la livraison" : "Enregistrer une livraison"} subtitle="Ajoutez plusieurs produits pour le même client si nécessaire." icon={<PageIcon name="livraison" />} size="wide" onClose={() => setDeliveryModal(false)}>
           <div className="direct-sale-form-grid">
             <label>Client<select value={deliveryForm.customer_id} onChange={(event) => setDeliveryForm({ ...deliveryForm, customer_id: event.target.value })}><option value="">Choisir un client</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label>
             <label>Date de livraison<input type="date" value={deliveryForm.delivery_date} onChange={(event) => setDeliveryForm({ ...deliveryForm, delivery_date: event.target.value })} /></label>
@@ -1536,7 +1536,7 @@ export default function VenteDirecte() {
             <button type="button" className="direct-sale-add-line" onClick={() => setDeliveryLines((lines) => [...lines, emptyDeliveryLine()])}>＋ Ajouter un produit</button>
           </div>
           <ModalActions saving={saving} onCancel={() => setDeliveryModal(false)} onSave={saveDelivery} label={editingDeliveryBatch ? "Enregistrer les modifications" : "Enregistrer la livraison"} />
-        </DirectModal>
+        </ActionModal>
       )}
 
       {lotDetailModal && lotById.get(selectedLotId) && (() => {
@@ -1565,7 +1565,7 @@ export default function VenteDirecte() {
             return total + sacs * prixSac;
           }, 0);
         return (
-          <DirectModal title={`Fiche du lot ${lot.name}`} subtitle={`${speciesLabel(lot.species)} · Arrivé le ${formatDate(lot.arrival_date)}`} icon={lot.species === "pintade" ? "◇" : "♧"} onClose={() => setLotDetailModal(false)}>
+          <ActionModal outside saving={saving} title={`Fiche du lot ${lot.name}`} subtitle={`${speciesLabel(lot.species)} · Arrivé le ${formatDate(lot.arrival_date)}`} icon={<PageIcon name="volaille" />} size="wide" onClose={() => setLotDetailModal(false)}>
             <div className="direct-sale-detail-kpis">
               <span>Effectif initial<strong>{formatNombre(lot.initial_quantity)}</strong></span>
               <span>Restants<strong>{formatNombre(lot.remaining_quantity)}</strong></span>
@@ -1637,22 +1637,22 @@ export default function VenteDirecte() {
               <button type="button" onClick={() => { setLotDetailModal(false); openLotForm(lot); }}>✎ Modifier</button>
               <button type="button" onClick={() => deleteLot(lot)}>⌫ Supprimer</button>
             </div>
-          </DirectModal>
+          </ActionModal>
         );
       })()}
 
       {mortalityModal && (
-        <DirectModal title={editingMortality ? "Modifier une mortalité" : "Enregistrer des mortalités"} subtitle={lotById.get(selectedLotId)?.name || "Lot"} icon="†" onClose={closeMortalityModal}>
+        <ActionModal outside saving={saving} title={editingMortality ? "Modifier une mortalité" : "Enregistrer des mortalités"} subtitle={lotById.get(selectedLotId)?.name || "Lot"} icon={<PageIcon name="mortalite" />} size="compact" accent="danger" onClose={closeMortalityModal}>
           <div className="direct-sale-form-grid">
-            <label>Date<input type="date" value={mortalityDate} onChange={(event) => setMortalityDate(event.target.value)} /></label>
-            <label>Nombre de sujets morts<input type="number" min="1" value={mortalityCount} onChange={(event) => setMortalityCount(event.target.value)} /></label>
+            <label>Date<input type="date" aria-required="true" value={mortalityDate} onChange={(event) => setMortalityDate(event.target.value)} /></label>
+            <label>Nombre de sujets morts<input type="number" min="1" aria-required="true" value={mortalityCount} onChange={(event) => setMortalityCount(event.target.value)} /></label>
           </div>
-          <ModalActions saving={saving} onCancel={closeMortalityModal} onSave={saveMortality} label={editingMortality ? "Enregistrer les modifications" : "Enregistrer les mortalités"} />
-        </DirectModal>
+          <ModalActions saving={saving} onCancel={closeMortalityModal} onSave={saveMortality} label={editingMortality ? "Enregistrer les modifications" : "Enregistrer"} />
+        </ActionModal>
       )}
 
       {listModal === "orders" && (
-        <DirectModal title="Toutes les commandes" subtitle={`${formatNombre(orderGroups.length)} commande(s) enregistrée(s).`} icon="▤" onClose={() => setListModal(null)}>
+        <ActionModal outside saving={saving} title="Toutes les commandes" subtitle={`${formatNombre(orderGroups.length)} commande(s) enregistrée(s).`} icon={<PageIcon name="releve" />} size="wide" onClose={() => setListModal(null)}>
           <div className="direct-sale-list direct-sale-full-list">
             {orderGroups.map((group) => {
               const first = group.lines[0];
@@ -1691,11 +1691,11 @@ export default function VenteDirecte() {
               );
             })}
           </div>
-        </DirectModal>
+        </ActionModal>
       )}
 
       {listModal === "deliveries" && (
-        <DirectModal title="Toutes les livraisons et règlements" subtitle={`${formatNombre(deliveryGroups.length)} livraison(s) enregistrée(s).`} icon="🚚" onClose={() => setListModal(null)}>
+        <ActionModal outside saving={saving} title="Toutes les livraisons et règlements" subtitle={`${formatNombre(deliveryGroups.length)} livraison(s) enregistrée(s).`} icon={<PageIcon name="livraison" />} size="wide" onClose={() => setListModal(null)}>
           <div className="direct-sale-list direct-sale-full-list">
             {deliveryGroups.map((group) => {
               const first = group.lines[0];
@@ -1724,7 +1724,7 @@ export default function VenteDirecte() {
               );
             })}
           </div>
-        </DirectModal>
+        </ActionModal>
       )}
     </div>
   );
@@ -1748,51 +1748,5 @@ function DirectKpi({
       <span className={`direct-sale-kpi-icon direct-sale-kpi-${tone}`}>{icon}</span>
       <div><small>{label}</small><strong>{value}</strong><em>{note}</em></div>
     </article>
-  );
-}
-
-function DirectModal({
-  title,
-  subtitle,
-  icon,
-  onClose,
-  children,
-}: {
-  title: string;
-  subtitle: string;
-  icon: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="poultry-modal-backdrop" onClick={onClose}>
-      <section className="poultry-modal poultry-modal-medium direct-sale-modal" onClick={(event) => event.stopPropagation()}>
-        <ModalCloseButton onClick={onClose} />
-        <header className="poultry-modal-header">
-          <span className="poultry-modal-icon">{icon}</span>
-          <div><h2>{title}</h2><p>{subtitle}</p></div>
-        </header>
-        {children}
-      </section>
-    </div>
-  );
-}
-
-function ModalActions({
-  saving,
-  onCancel,
-  onSave,
-  label,
-}: {
-  saving: boolean;
-  onCancel: () => void;
-  onSave: () => void;
-  label: string;
-}) {
-  return (
-    <div className="poultry-modal-actions">
-      <button type="button" className="poultry-modal-secondary" onClick={onCancel} disabled={saving}>Annuler</button>
-      <button type="button" className="poultry-modal-primary" onClick={onSave} disabled={saving}>{saving ? "Enregistrement..." : label}</button>
-    </div>
   );
 }

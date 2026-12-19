@@ -1,10 +1,11 @@
+import SaisieRapideVolaille, { type ActionVolaille, lotsDeSaisie, typesAliments, alimentsParDefaut, POIDS_SAC_KG } from './SaisieRapideVolaille';
 import ActionModal from '../components/ActionModal';
 import { ChoixEspeceSica } from './ChoixEspeceSica';
 import { erreurEspece, especeSica, type LotAvecEspece, type EspeceSica } from './especeSica';
 import './VolaillesResume.css';
 import PageHeader, { PageIcon, type PageIconName } from '../components/PageHeader';
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { verifierConsommationIdentique } from "./controlesCoherenceService";
 import toast from "react-hot-toast";
 import ModalCloseButton from "../components/ModalCloseButton";
@@ -35,24 +36,11 @@ type DirectLot = {
   status: "elevage" | "pret" | "termine";
 };
 
-type UnifiedLot = {
-  id: string;
-  source: "sica" | "vente_directe";
-  label: string;
-  restants: number;
-  dateArrivee: string;
-};
-
 type FeedReference = {
   feed_type: string;
   daily_consumption_g: number;
   age_min_days: number;
   age_max_days: number;
-};
-
-type FeedDeliveryLine = {
-  feedType: string;
-  sacs: string;
 };
 
 type AlertItem = {
@@ -88,11 +76,6 @@ const directStatusLabel: Record<DirectLot["status"], string> = {
   termine: "Clôturé",
 };
 
-const POIDS_SAC_KG = 25;
-const nouvelleLigneLivraison = (): FeedDeliveryLine => ({
-  feedType: "",
-  sacs: "",
-});
 const DEFAULT_MORTALITY_ALERT_THRESHOLD = 15;
 
 const todayIso = () => {
@@ -116,18 +99,14 @@ export default function VolaillesResume() {
   const [loading, setLoading] = useState(true);
   const [directAvailable, setDirectAvailable] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [feedTypes, setFeedTypes] = useState<string[]>(["starter", "croissance", "finition"]);
+  const [feedTypes, setFeedTypes] = useState<string[]>(alimentsParDefaut);
   const [feedReferences, setFeedReferences] = useState<FeedReference[]>([]);
   const [mortalityAlertThreshold, setMortalityAlertThreshold] = useState(DEFAULT_MORTALITY_ALERT_THRESHOLD);
-  const [mortalityModalOpen, setMortalityModalOpen] = useState(false);
+  const [actionVolaille, setActionVolaille] = useState<ActionVolaille | null>(null);
   const [feedModalOpen, setFeedModalOpen] = useState(false);
-  const [feedDeliveryModalOpen, setFeedDeliveryModalOpen] = useState(false);
   const [newLotChoiceModalOpen, setNewLotChoiceModalOpen] = useState(false);
   const [newSicaLotModalOpen, setNewSicaLotModalOpen] = useState(false);
   const [newDirectLotModalOpen, setNewDirectLotModalOpen] = useState(false);
-  const [mortalityLotKey, setMortalityLotKey] = useState("");
-  const [mortalityDate, setMortalityDate] = useState(todayIso());
-  const [mortalityCount, setMortalityCount] = useState("");
   const [feedLotKey, setFeedLotKey] = useState("");
   const [feedDate, setFeedDate] = useState(todayIso());
   const [feedType, setFeedType] = useState("");
@@ -135,10 +114,6 @@ export default function VolaillesResume() {
   const [feedSecondType, setFeedSecondType] = useState("");
   const [feedSecondBags, setFeedSecondBags] = useState("");
   const [showSecondFeed, setShowSecondFeed] = useState(false);
-  const [deliveryDate, setDeliveryDate] = useState(todayIso());
-  const [deliveryLines, setDeliveryLines] = useState<FeedDeliveryLine[]>([
-    nouvelleLigneLivraison(),
-  ]);
   const [newSicaSpecies, setNewSicaSpecies] = useState<EspeceSica | "">("");
   const [newSicaName, setNewSicaName] = useState("");
   const [newSicaQuantity, setNewSicaQuantity] = useState("");
@@ -201,9 +176,7 @@ export default function VolaillesResume() {
             age_max_days: Number(item.age_max_days) || 0,
           }))
         );
-        const types = Array.from(
-          new Set((feedReferenceResult.data || []).map((item) => String(item.feed_type || "").trim()).filter(Boolean))
-        );
+        const types = typesAliments(feedReferenceResult.data ?? []);
         if (types.length) setFeedTypes(types);
       }
 
@@ -234,22 +207,7 @@ export default function VolaillesResume() {
     if (!directResult.error) setDirectLots((directResult.data || []) as DirectLot[]);
   };
 
-  const allLots: UnifiedLot[] = [
-    ...sicaLots.map((lot) => ({
-      id: lot.id,
-      source: "sica" as const,
-      label: `SICA · ${lot.nom}`,
-      restants: lot.sujets_restants ?? lot.quantite ?? 0,
-      dateArrivee: lot.date_arrivee,
-    })),
-    ...directLots.map((lot) => ({
-      id: lot.id,
-      source: "vente_directe" as const,
-      label: `Vente directe · ${lot.name}`,
-      restants: Number(lot.remaining_quantity) || 0,
-      dateArrivee: lot.arrival_date,
-    })),
-  ];
+  const allLots = lotsDeSaisie(sicaLots, directLots);
 
   const selectedFeedLot = allLots.find((lot) => `${lot.source}:${lot.id}` === feedLotKey) || null;
   const feedSuggestion = selectedFeedLot && feedDate
@@ -264,12 +222,7 @@ export default function VolaillesResume() {
       })()
     : null;
 
-  const openMortalityShortcut = () => {
-    setMortalityLotKey("");
-    setMortalityDate(todayIso());
-    setMortalityCount("");
-    setMortalityModalOpen(true);
-  };
+  const openMortalityShortcut = () => setActionVolaille("mortalite");
 
   const openFeedShortcut = () => {
     setFeedLotKey("");
@@ -282,11 +235,7 @@ export default function VolaillesResume() {
     setFeedModalOpen(true);
   };
 
-  const openFeedDeliveryShortcut = () => {
-    setDeliveryDate(todayIso());
-    setDeliveryLines([nouvelleLigneLivraison()]);
-    setFeedDeliveryModalOpen(true);
-  };
+  const openFeedDeliveryShortcut = () => setActionVolaille("livraison");
 
   const openNewSicaLot = () => {
     setNewSicaSpecies("");
@@ -311,71 +260,6 @@ export default function VolaillesResume() {
       setFeedType(feedSuggestion.reference.feed_type);
     }
   }, [feedSuggestion?.reference.feed_type]);
-
-  const saveMortality = async () => {
-    const selected = allLots.find((lot) => `${lot.source}:${lot.id}` === mortalityLotKey);
-    const count = Number(mortalityCount);
-    if (!selected || !mortalityDate || !Number.isFinite(count) || count <= 0) {
-      toast.error("Choisissez un lot, une date et un nombre positif.");
-      return;
-    }
-    if (count > selected.restants) {
-      toast.error(`Il ne reste que ${formatNombre(selected.restants)} sujets dans ce lot.`);
-      return;
-    }
-
-    setSaving(true);
-    if (selected.source === "sica") {
-      const { error } = await supabase.from("mortalites_volailles").insert({
-        lot_id: selected.id,
-        date: mortalityDate,
-        nombre: count,
-      });
-      if (error) {
-        console.error("Erreur mortalité SICA :", error);
-        toast.error("La mortalité n'a pas pu être enregistrée.");
-      } else {
-        toast.success("Mortalité enregistrée.");
-        setMortalityModalOpen(false);
-        await reloadLots();
-      }
-    } else {
-      const lot = directLots.find((item) => item.id === selected.id);
-      if (!lot) {
-        setSaving(false);
-        return;
-      }
-      const remainingQuantity = Math.max(0, lot.remaining_quantity - count);
-      const { error: mortalityError } = await supabase.from("direct_sale_mortalities").insert({
-        lot_id: selected.id,
-        date: mortalityDate,
-        quantity: count,
-      });
-      if (mortalityError) {
-        console.error("Erreur détail mortalité vente directe :", mortalityError);
-        toast.error("La mortalité n'a pas pu être enregistrée.");
-        setSaving(false);
-        return;
-      }
-      const { error } = await supabase
-        .from("direct_sale_lots")
-        .update({
-          mortality_count: lot.mortality_count + count,
-          remaining_quantity: remainingQuantity,
-          status: remainingQuantity === 0 ? "termine" : lot.status,
-        })
-        .eq("id", selected.id);
-      if (error) {
-        console.error("Erreur mortalité vente directe :", error);
-        toast.error("La mortalité n'a pas pu être enregistrée.");
-      } else {
-        toast.success("Mortalité enregistrée.");
-        setMortalityModalOpen(false);
-        await reloadLots();
-      }
-    }
-    setSaving(false);
-  };
 
   const saveFeedConsumption = async () => {
     if (saving) return;
@@ -438,46 +322,6 @@ export default function VolaillesResume() {
       setFeedSecondBags("");
       setShowSecondFeed(false);
       setFeedModalOpen(false);
-    }
-    setSaving(false);
-  };
-
-  const saveFeedDelivery = async () => {
-  const lignes = deliveryLines.map((line) => ({
-    feedType: line.feedType,
-    bags: Number(line.sacs),
-  }));
-  if (
-    !deliveryDate ||
-      lignes.length === 0 ||
-      lignes.some(
-        (line) =>
-          !line.feedType ||
-          !Number.isFinite(line.bags) ||
-          line.bags <= 0
-      )
-    ) {
-      toast.error("Complétez la date, l'aliment et le nombre de sacs.");
-      return;
-    }
-
-    setSaving(true);
-    const payloads = lignes.map((line) => ({
-      date: deliveryDate,
-      feed_type: line.feedType,
-      quantite_kg: line.bags * POIDS_SAC_KG,
-      fournisseur: null,
-      prix_total_ht: null,
-      note: null,
-    }));
-    const { error } = await supabase.from("livraisons_aliment").insert(payloads);
-    if (error) {
-      console.error("Erreur livraison aliment depuis résumé :", error);
-      toast.error("La livraison d'aliment n'a pas pu être enregistrée.");
-    } else {
-      toast.success(payloads.length > 1 ? "Livraisons d'aliment ajoutées au stock." : "Livraison d'aliment ajoutée au stock.");
-      setDeliveryLines([nouvelleLigneLivraison()]);
-      setFeedDeliveryModalOpen(false);
     }
     setSaving(false);
   };
@@ -604,17 +448,6 @@ export default function VolaillesResume() {
     return items.sort((a, b) => priority[a.tone] - priority[b.tone] ||
       (a.date ?? now).getTime() - (b.date ?? now).getTime());
   }, [directLots, mortalityAlertThreshold, sicaLots]);
-
-  // Raccourcis de l’accueil, consommés une seule fois après chargement.
-  const { state, pathname } = useLocation();
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (loading) return;
-    if (state?.actionAccueil === "mortalite") openMortalityShortcut();
-    else if (state?.actionAccueil === "livraison") openFeedDeliveryShortcut();
-    else return;
-    navigate(pathname, { replace: true, state: null });
-  }, [loading, state, pathname, navigate]);
 
   if (loading) {
     return <div className="dashboard-loading">Chargement du résumé volailles...</div>;
@@ -840,21 +673,20 @@ export default function VolaillesResume() {
         </div>
       )}
 
-      {mortalityModalOpen && (
-        <ActionModal title={<>Saisir une mortalité</>} subtitle={<>Choisissez un lot SICA Madras ou Vente directe.</>}
-          icon={<PageIcon name="mortalite" />} accent="danger" size="compact"
-          onClose={() => setMortalityModalOpen(false)} saving={saving} onSave={saveMortality}>
-            <div className="poultry-form-grid">
-              <label>Lot<select aria-required="true" value={mortalityLotKey} onChange={(event) => setMortalityLotKey(event.target.value)}>
-                <option value="">Choisir un lot</option>
-                {allLots.map((lot) => <option key={`${lot.source}-${lot.id}`} value={`${lot.source}:${lot.id}`}>{lot.label} · {formatNombre(lot.restants)} restants</option>)}
-              </select></label>
-              <label>Date<input type="date" aria-required="true" value={mortalityDate} onChange={(event) => setMortalityDate(event.target.value)} /></label>
-              <label>Nombre<input type="number" min="1" aria-required="true" value={mortalityCount} onChange={(event) => setMortalityCount(event.target.value)} /></label>
-            </div>
-        </ActionModal>
+      {actionVolaille && (
+        <SaisieRapideVolaille
+          action={actionVolaille}
+          allLots={allLots}
+          directLots={directLots}
+          types={feedTypes}
+          date={todayIso()}
+          onClose={() => setActionVolaille(null)}
+          onSaved={() => {
+            setActionVolaille(null);
+            if (actionVolaille === "mortalite") void reloadLots();
+          }}
+        />
       )}
-
       {feedModalOpen && (
         <ActionModal title={<>Saisir une consommation</>} subtitle={<>Enregistrer les sacs consommés par un lot.</>}
           icon={<PageIcon name="aliment" />} accent="poultry" size="wide"
@@ -911,38 +743,6 @@ export default function VolaillesResume() {
                   <PageIcon name="plus" /> Ajouter un deuxième aliment
                 </button>
               )}
-            </div>
-        </ActionModal>
-      )}
-
-      {feedDeliveryModalOpen && (
-        <ActionModal title={<>Ajouter une livraison d'aliment</>} subtitle={<>Enregistrer une entrée de sacs de 25 kg dans le stock.</>}
-          icon={<PageIcon name="livraison" />} accent="poultry" size="wide"
-          onClose={() => setFeedDeliveryModalOpen(false)} saving={saving} onSave={saveFeedDelivery} label="Ajouter au stock">
-            <div className="poultry-form-stack">
-              <label>Date<input type="date" aria-required="true" value={deliveryDate} onChange={(event) => setDeliveryDate(event.target.value)} /></label>
-            </div>
-            <div className="direct-sale-product-lines feed-delivery-lines">
-              {deliveryLines.map((line, index) => (
-                <div className="direct-sale-product-line" key={index}>
-                  <div className="direct-sale-product-line-heading">
-                    <strong>Aliment {index + 1}</strong>
-                    {deliveryLines.length > 1 && (
-                      <button type="button" aria-label="Retirer cet aliment" onClick={() => setDeliveryLines((lines) => lines.filter((_, lineIndex) => lineIndex !== index))}><PageIcon name="supprimer" /></button>
-                    )}
-                  </div>
-                  <div className="poultry-form-grid">
-                    <label>Aliment<select aria-required="true" value={line.feedType} onChange={(event) => setDeliveryLines((lines) => lines.map((item, lineIndex) => lineIndex === index ? { ...item, feedType: event.target.value } : item))}>
-                      <option value="">Choisir un aliment</option>
-                      {feedTypes.map((type) => <option key={type} value={type}>{type}</option>)}
-                    </select></label>
-                    <label>Sacs livrés (25 kg)<input type="number" min="1" step="1" aria-required="true" value={line.sacs} onChange={(event) => setDeliveryLines((lines) => lines.map((item, lineIndex) => lineIndex === index ? { ...item, sacs: event.target.value } : item))} /></label>
-                  </div>
-                </div>
-              ))}
-              <button type="button" className="direct-sale-add-line" onClick={() => setDeliveryLines((lines) => [...lines, nouvelleLigneLivraison()])}>
-                <PageIcon name="plus" /> Ajouter un autre aliment
-              </button>
             </div>
         </ActionModal>
       )}

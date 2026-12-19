@@ -1,3 +1,4 @@
+import SaisieRapideVolaille, { type ActionVolaille, lotsDeSaisie } from '../volailles/SaisieRapideVolaille';
 import ActionModal from '../components/ActionModal';
 import SituationAquaponie from './SituationAquaponie'
 import {rappelsEau} from '../aquaponie/situationEau'
@@ -170,6 +171,8 @@ const Accueil: React.FC<AccueilProps> = () => {
     return () => window.clearInterval(timer);
   }, []);
   const [events, setEvents] = useState<DashboardEvent[]>([]);
+  const [actionVolaille, setActionVolaille] = useState<ActionVolaille | null>(null);
+  const [revisionVolaille, setRevisionVolaille] = useState(0);
   const [lots, setLots] = useState<LotDashboard[]>([]);
   const [directLots, setDirectLots] = useState<DirectLotDashboard[]>([]);
   const [consommations, setConsommations] = useState<FeedMovement[]>([]);
@@ -420,7 +423,7 @@ const Accueil: React.FC<AccueilProps> = () => {
       setNoteTableReady(false);
       setLoading(false);
     });
-  }, [today]);
+  }, [today, revisionVolaille]);
 
   useEffect(() => {
     const chargerMeteo = async () => {
@@ -1016,22 +1019,22 @@ const Accueil: React.FC<AccueilProps> = () => {
             <PageIcon name="releve" />
             Saisie quotidienne
           </Link>
-          <Link
-            to="/volailles"
-            state={{ actionAccueil: "mortalite" }}
+          <button
+            type="button"
+            onClick={() => setActionVolaille("mortalite")}
             data-tone="danger"
           >
             <PageIcon name="mortalite" />
             Saisir une mortalité
-          </Link>
-          <Link
-            to="/volailles"
-            state={{ actionAccueil: "livraison" }}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActionVolaille("livraison")}
             data-tone="purple"
           >
             <PageIcon name="livraison" />
             Livraison d’aliment
-          </Link>
+          </button>
           <button
             data-tone="warning"
             disabled={!taskTableReady}
@@ -1284,6 +1287,19 @@ const Accueil: React.FC<AccueilProps> = () => {
           </div>
         )}
       </section>
+      {actionVolaille && (
+        <SaisieRapideVolaille
+          action={actionVolaille}
+          allLots={lotsDeSaisie(lotsActifs, directLotsActifs)}
+          directLots={directLotsActifs}
+          date={todayIso()}
+          onClose={() => setActionVolaille(null)}
+          onSaved={() => {
+            setActionVolaille(null);
+            setRevisionVolaille((revision) => revision + 1);
+          }}
+        />
+      )}
       {taskModalOpen && (
         <ActionModal title={editingTaskId ? "Modifier la tâche" : "Ajouter une tâche"} subtitle={<>Notez une action à suivre sur l’exploitation.</>}
           icon={<PageIcon name="taches" />} accent="planning" size="compact"

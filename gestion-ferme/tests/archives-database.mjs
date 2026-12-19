@@ -30,6 +30,10 @@ const sql = (await readFile(new URL('../supabase/archives-volailles.sql',import.
  .replace(/(statement_timestamp|now)\(\)/g,"current_setting('test.instant')::timestamptz");
 await db.exec(sql);
 await db.exec(sql);
+const patch = (await readFile(new URL('../supabase/inventaire-pintades-sica.sql',import.meta.url),'utf8'))
+ .replace(/(statement_timestamp|now)\(\)/g,"current_setting('test.instant')::timestamptz");
+await db.exec(patch);
+await db.exec("insert into lots_volailles(id,nom,is_active,date_arrivee,sujets_restants,quantite,species) values (6,'PS',true,'2025-10-02',10,10,'pintade')");
 await db.exec('select capture_poultry_year()');
 assert.deepEqual(await rows('select * from poultry_year_inventory'),[]);
 assert.deepEqual(await rows('select * from poultry_archives'),[]);
@@ -38,13 +42,19 @@ assert.deepEqual(await rows('select id from poultry_archives order by id'),[{id:
 await db.exec("update feed_reference set feed_price_ht=100; update lots_volailles set sujets_restants=5 where id=2; select capture_poultry_year()");
 const [photo] = await rows('select * from poultry_year_inventory');
 assert.equal(photo.year,2025);
-assert.equal(Number(photo.total),48.9);
-assert.equal(photo.items.length,3);
+assert.equal(Number(photo.total),145.08);
+assert.equal(photo.items.length,4);
 assert.equal(photo.items[0].price,20);
 assert.equal(photo.items[0].quantity,2);
 await db.exec("update lots_volailles set is_active=true where id=1; update direct_sale_lots set status='termine' where id=4");
 assert.deepEqual(await rows('select id from poultry_archives'),[{id:3}]);
 assert.equal((await rows('select poultry_closed_on::text d from direct_sale_lots where id=4'))[0].d,'2026-01-01');
+const pintade = photo.items.find(i=>i.label==='PS');
+assert.equal(pintade.price,9.618);
+assert.equal(pintade.amount,96.18);
+await db.exec("update lots_volailles set species='poulet' where id=6");
+await db.exec(patch);
+await db.exec('select capture_poultry_year()');
 await db.exec('set role authenticated');
 await assert.rejects(db.exec('delete from poultry_year_inventory'));
 await assert.rejects(db.exec('select capture_poultry_year()'));

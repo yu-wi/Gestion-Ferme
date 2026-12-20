@@ -32,8 +32,7 @@
   border-radius: 12px;
 }
 .aq-readings span,
-.aq-tools,
-.aq-actions button {
+.aq-tools {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -65,10 +64,6 @@
   margin: 0;
   font-size: 16px;
 }
-.farm-home .fh-aqua .aq-actions {
-  justify-content: flex-start;
-}
-.farm-home .fh-aqua .aq-actions button,
 .aq-tools select {
   border: 1px solid #bae6ef;
   border-radius: 9px;
@@ -79,9 +74,6 @@
   max-width: 100%;
   font: inherit;
   font-weight: 600;
-}
-.farm-home .fh-aqua .aq-actions button:first-child {
-  background: #ecfeff;
 }
 .fh-aqua details {
   border-top: 1px solid #e2e8f0;

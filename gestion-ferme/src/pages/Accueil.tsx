@@ -1,3 +1,4 @@
+import ActionsRapides from './ActionsRapides';
 import SaisieRapideVolaille, { type ActionVolaille, lotsDeSaisie } from '../volailles/SaisieRapideVolaille';
 import ActionModal from '../components/ActionModal';
 import SituationAquaponie from './SituationAquaponie'
@@ -14,7 +15,7 @@ import { construirePlanning, DEFAULT_POULTRY_SETTINGS, lotsFor, compare, diff, i
 import {forecasts,read} from "../planning/data";
 import { repartirLotsQuotidiens } from "../volailles/saisieQuotidienne";
 import { chargerPages } from "../volailles/chargerPages";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 import toast from "react-hot-toast";
@@ -171,6 +172,9 @@ const Accueil: React.FC<AccueilProps> = () => {
     return () => window.clearInterval(timer);
   }, []);
   const [events, setEvents] = useState<DashboardEvent[]>([]);
+  const produit = useRef<{ ouvrir: () => void }>(null);
+  const [mesure, setMesure] = useState(false);
+  const aquaPrete = !!ateliers?.bassinsDetails && !!ateliers.cuves;
   const [actionVolaille, setActionVolaille] = useState<ActionVolaille | null>(null);
   const [revisionVolaille, setRevisionVolaille] = useState(0);
   const [lots, setLots] = useState<LotDashboard[]>([]);
@@ -870,6 +874,12 @@ const Accueil: React.FC<AccueilProps> = () => {
           <span>{dateDuJour()}</span>
         </div>
       </PageHeader>
+      <ActionsRapides
+        volaille={setActionVolaille}
+        mesure={aquaPrete && ateliers?.mesures ? () => setMesure(true) : undefined}
+        produit={aquaPrete ? () => produit.current?.ouvrir() : undefined}
+        tache={taskTableReady ? () => openTaskModal() : undefined}
+      />
 
       {errors.length > 0 && (
         <div role="alert">
@@ -1011,39 +1021,6 @@ const Accueil: React.FC<AccueilProps> = () => {
               : "Aucune alerte en cours"}
           </div>
         )}
-      </section>
-      <section>
-        <h2>Actions rapides</h2>
-        <div className="fh-grid fh-actions">
-          <Link to="/volailles/saisie-quotidienne" data-tone="blue">
-            <PageIcon name="releve" />
-            Saisie quotidienne
-          </Link>
-          <button
-            type="button"
-            onClick={() => setActionVolaille("mortalite")}
-            data-tone="danger"
-          >
-            <PageIcon name="mortalite" />
-            Saisir une mortalité
-          </button>
-          <button
-            type="button"
-            onClick={() => setActionVolaille("livraison")}
-            data-tone="purple"
-          >
-            <PageIcon name="livraison" />
-            Livraison d’aliment
-          </button>
-          <button
-            data-tone="warning"
-            disabled={!taskTableReady}
-            onClick={() => openTaskModal()}
-          >
-            <PageIcon name="plus" />
-            Ajouter une tâche
-          </button>
-        </div>
       </section>
       <div className="fh-pair">
         <section className="fh-card">
@@ -1222,7 +1199,7 @@ const Accueil: React.FC<AccueilProps> = () => {
           </Link>
         </div>
       </section>
-      <SituationAquaponie data={ateliers} onSaved={m=>setAteliers(a=>{
+      <SituationAquaponie data={ateliers} produit={produit} mesure={mesure} fermerMesure={() => setMesure(false)} onSaved={m=>setAteliers(a=>{
         if(!a)return a
         const mesures=trierMesuresEau([m,...(a.mesures??[]).filter(row=>row.id!==m.id)])
         return {...a,mesures,eau:mesures[0].measure_date}

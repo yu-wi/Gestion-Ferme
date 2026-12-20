@@ -38,7 +38,7 @@
 .farm-home [data-tone="warning"] {
   --ink: var(--ferme-attente);
 }
-.farm-home :is(.fh-card, .fh-actions > *) {
+.farm-home .fh-card {
   background: white;
   border: 1px solid var(--ferme-bordure);
   border-radius: 14px;
@@ -85,7 +85,7 @@
   border-color: var(--ink);
   box-shadow: 0 4px 12px #0f172a0d;
 }
-.farm-home :is(.fh-card, .fh-head, .fh-actions) svg {
+.farm-home :is(.fh-card, .fh-head) svg {
   width: 18px;
   height: 18px;
   flex: none;
@@ -100,8 +100,7 @@
   background: color-mix(in srgb, var(--ink) 10%, white);
   border-radius: 10px;
 }
-.farm-home .fh-card i svg,
-.farm-home .fh-actions svg {
+.farm-home .fh-card i svg {
   height: 21px;
   width: 21px;
 }
@@ -185,14 +184,6 @@
 }
 .fh-work small {
   margin: auto !important;
-}
-.farm-home .fh-actions > * {
-  padding: 12px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--ink) 6%, white);
-  border-color: color-mix(in srgb, var(--ink) 23%, white);
-  color: color-mix(in srgb, var(--ink) 77%, black);
-  text-align: left;
 }
 .fh-list {
   max-height: 232px;
@@ -299,12 +290,8 @@
   .farm-home .fh-grid {
     gap: 7px;
   }
-  .farm-home :is(.fh-card, .fh-actions > *) {
+  .farm-home .fh-card {
     padding: 10px;
-  }
-  .farm-home .fh-actions > * {
-    font-size: 12px;
-    gap: 5px;
   }
   .farm-home .fh-work strong {
     font-size: 14px;
@@ -354,7 +341,7 @@
 .farm-home .fh-pair .fh-card .fh-head h2 svg {
   color: var(--ferme-planning);
 }
-.farm-home .fh-actions button:disabled {
+.farm-home .fh-quick button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -372,7 +359,91 @@
     max-height: 160px;
     overflow: auto;
   }
-  .farm-home .fh-actions > * {
-    min-height: 48px;
+}
+
+.fh-quick {
+  container: shortcuts / inline-size;
+}
+.fh-quick-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.fh-quick-head > div {
+  margin-right: auto;
+}
+.farm-home .fh-quick-head :is(a, button) {
+  min-height: 40px;
+  color: var(--ferme-action);
+}
+.farm-home .fh-quick-head button {
+  color: var(--ferme-planning);
+}
+.fh-action-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.fh-action-group h3 {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fh-action-group h3::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--ferme-bordure);
+}
+.farm-home .fh-quick .fh-action-group button {
+  min-height: 68px;
+  text-align: left;
+  border: 1px solid var(--ferme-bordure);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: white;
+  color: var(--ferme-texte);
+  line-height: 1.25;
+  transition: background 150ms, border-color 150ms;
+}
+.farm-home .fh-quick .fh-action-group button:is(:hover, :focus-visible):enabled {
+  background: color-mix(in srgb, var(--ink) 4%, white);
+  border-color: color-mix(in srgb, var(--ink) 55%, white);
+}
+.farm-home .fh-quick .fh-action-group small {
+  font-size: 12px;
+  font-weight: 400;
+  margin: 3px 0 0;
+}
+@container shortcuts (max-width: 860px) {
+  .fh-action-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container shortcuts (max-width: 530px) {
+  .fh-quick-head > div {
+    width: 100%;
+  }
+  .farm-home .fh-quick-head :is(a, button) {
+    flex: 1;
+    font-size: 12px;
+    gap: 4px;
+    text-align: left;
+  }
+  .farm-home .fh-quick .fh-action-group button {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 120px;
+    padding: 9px;
+  }
+  .farm-home .fh-action-group i {
+    width: 28px;
+    height: 28px;
   }
 }

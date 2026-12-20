@@ -1,5 +1,5 @@
 import { capacites, nombrePlaces } from '../aquaponie/installation';
-import { useRef, useState } from 'react';
+import { type Ref, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { PageIcon } from '../components/PageHeader';
@@ -22,13 +22,17 @@ const champs = {
 export default function SituationAquaponie({
   data,
   onSaved,
+  produit,
+  mesure,
+  fermerMesure,
 }: {
   data?: Data;
+  produit: Ref<{ ouvrir: () => void }>;
+  mesure: boolean;
+  fermerMesure: () => void;
   onSaved: (m: WaterMeasure) => void;
 }) {
-  const produit = useRef<{ ouvrir: () => void }>(null);
   const [choix, setChoix] = useState('');
-  const [mesure, setMesure] = useState(false);
   const [fiche, setFiche] = useState('');
   const bassins = data?.bassinsDetails;
   const bassin = bassins?.find((b) => b.id === fiche);
@@ -112,16 +116,6 @@ export default function SituationAquaponie({
               )}
             </div>
           )}
-          <div className="aq-tools aq-actions">
-            <button disabled={!pret || !data.mesures} onClick={() => setMesure(true)}>
-              <IconeEau nom="goutte" />
-              Enregistrer une mesure
-            </button>
-            <button disabled={!pret} onClick={() => produit.current?.ouvrir()}>
-              <IconeEau nom="produit" />
-              Ajouter un produit
-            </button>
-          </div>
           {!pret && <p role="alert">Liste des bassins ou cuves indisponible.</p>}
           <details>
             <summary>Situation des bassins</summary>
@@ -148,7 +142,7 @@ export default function SituationAquaponie({
                   bassins={bassins}
                   cuves={data.cuves!}
                   point={{ type: point.startsWith('cuve:') ? 'cuve' : 'bassin', id: point.split(':')[1] }}
-                  closeModal={() => setMesure(false)}
+                  closeModal={fermerMesure}
                   onSaved={(m) => {
                     setChoix(cible(m));
                     onSaved(m);

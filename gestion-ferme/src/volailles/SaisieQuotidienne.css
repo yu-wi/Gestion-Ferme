@@ -485,6 +485,13 @@
   .sq-work > * {
     flex: 1;
   }
+  .sq-work:not(.sq-open),
+  .sq-list {
+    flex: 1 0 auto;
+  }
+  .sq-rows {
+    overflow: visible;
+  }
   .sq-open .sq-list,
   .sq-work:not(.sq-open) .sq-editor {
     display: none;

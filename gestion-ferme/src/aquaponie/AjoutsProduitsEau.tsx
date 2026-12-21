@@ -5,7 +5,7 @@ import {supabase} from '../supabaseClient';
 import {chargerPages} from '../volailles/chargerPages';
 import ActionModal from '../components/ActionModal';
 import {dateMartinique,heureMartinique} from './heureMesure';
-import {preparerAjoutProduit,trierAjoutsProduits,unitesProduit,type AjoutProduitEau,type FormulaireProduit} from './ajoutsProduits';
+import {destinationCT1,produitsCircuit,preparerAjoutProduit,trierAjoutsProduits,unitesProduit,type AjoutProduitEau,type FormulaireProduit} from './ajoutsProduits';
 const table='aquaponie_product_additions';
 const installation='Le journal des produits doit être activé : exécutez supabase/aquaponie-ajouts-produits.sql dans Supabase SQL Editor.';
 const messageErreur=(e:unknown)=>{const code=(e as {code?:string})?.code;return ['PGRST205','42P01','PGRST204','42703'].includes(code||'')?installation:e instanceof Error?e.message:'Opération impossible. Réessayez ou actualisez les données.';};
@@ -18,10 +18,11 @@ export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisi
   useEffect(()=>{void charger();},[charger]);
   useEffect(()=>{onChange?.(ajouts);},[ajouts,onChange]);
 
-  const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'',quantite:'',unite:'',date:dateMartinique(),heure:heureMartinique(),cible:'bassin',cibleId:'',notes:''});};
+  const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'',quantite:'',unite:'',date:dateMartinique(),heure:heureMartinique(),cible:'cuve',cibleId:'',notes:''});};
   useImperativeHandle(controle,()=>({ouvrir:()=>{if(!verrou.current)ouvrir();}}));
   const enregistrer=async()=>{if(!form||verrou.current)return;verrou.current=true;setSaving(true);setErreurForm('');try{
-    const payload=preparerAjoutProduit(form,bassins,cuves,ancien);
+    const saisie = ancien ? form : { ...form, ...destinationCT1(bassins, cuves) };
+    const payload=preparerAjoutProduit(saisie,bassins,cuves,ancien);
     const requete=ancien?supabase.from(table).update(payload).eq('id',ancien.id).eq('updated_at',ancien.updated_at):supabase.from(table).upsert(payload,{onConflict:'id'});
     const {data,error}=await requete.select('*').single();if(error)throw error;
     setAjouts(lignes=>trierAjoutsProduits([...lignes.filter(l=>l.id!==data.id),data as AjoutProduitEau]));setForm(null);setErreur('');toast.success(ancien?'Ajout modifié.':'Ajout de produit enregistré.',{id:'ajout-produit-eau'});
@@ -36,12 +37,19 @@ export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisi
       {debut&&fin&&debut>fin&&<p role="alert">La date de début doit précéder la date de fin.</p>}
       {loading?<p role="status">Chargement des ajouts…</p>:<>{visibles.slice(0,limite).map(a=><article key={a.id} className="water-product-row"><div><strong>{a.product_name}</strong><span>{a.target_label}</span><small>{a.addition_date.split('-').reverse().join('/')} à {a.addition_time.slice(0,5)}</small>{a.notes&&<p>{a.notes}</p>}</div><b>{Number(a.quantity).toLocaleString('fr-FR',{maximumFractionDigits:20})} {a.unit==='unite'?(Number(a.quantity)===1?'unité':'unités'):a.unit}</b><div className="water-product-actions"><button type="button" disabled={saving} aria-label={`Modifier l’ajout de ${a.product_name}`} onClick={()=>ouvrir(a)}>✎ Modifier</button><button type="button" disabled={saving} aria-label={`Supprimer l’ajout de ${a.product_name}`} onClick={()=>void supprimer(a)}>Supprimer</button></div></article>)}{!visibles.length&&!erreur&&<p>Aucun ajout pour les filtres sélectionnés.</p>}{visibles.length>limite&&<button type="button" onClick={()=>setLimite(n=>n+20)}>Afficher les ajouts suivants</button>}</>}
     </details>}
-    {form&&<ActionModal panelRef={panneau} accent="water" size="wide" title={ancien?'Modifier l’ajout de produit':'Enregistrer un ajout de produit'} subtitle="Indiquez la quantité réellement ajoutée." icon={<IconeEau nom="produit"/>} onClose={()=>setForm(null)} saving={saving} onSave={enregistrer}>
+    {form&&<ActionModal panelRef={panneau} accent="water" size="wide" title={ancien?'Modifier l’ajout de produit':'Enregistrer un ajout de produit'} subtitle={ancien ? ancien.target_label : "Ajout dans CT1"} icon={<IconeEau nom="produit"/>} onClose={()=>setForm(null)} saving={saving} onSave={enregistrer}>
  {erreurForm&&<p className="daily-alert" role="alert">{erreurForm}</p>}
-      <fieldset disabled={saving} className="water-product-form"><label>Nom du produit<input aria-required="true" value={form.nom} maxLength={150} list="water-products-known" onChange={e=>changer('nom',e.target.value)}/><datalist id="water-products-known">{[...new Set(ajouts.map(a=>a.product_name))].map(n=><option key={n} value={n}/>)}</datalist></label>
+      <fieldset disabled={saving} className="water-product-form">
+        <label>Nom du produit
+          <select required value={form.nom} onChange={e=>changer('nom',e.target.value)}>
+            <option value="" disabled>Choisir un produit</option>
+            {ancien && !produitsCircuit.includes(ancien.product_name) && (
+              <option value={ancien.product_name}>{ancien.product_name}</option>
+            )}
+            {produitsCircuit.map(nom=><option key={nom} value={nom}>{nom}</option>)}
+          </select>
+        </label>
         <div className="water-product-form-pair"><label>Quantité ajoutée<input type="number" inputMode="decimal" min="0" step="any" aria-required="true" value={form.quantite} onChange={e=>changer('quantite',e.target.value)}/></label><label>Unité<select aria-required="true" value={form.unite} onChange={e=>changer('unite',e.target.value)}><option value="">Choisir…</option>{unitesProduit.map(u=><option key={u.valeur} value={u.valeur}>{u.libelle}</option>)}</select></label></div>
-        <label>Destination<select aria-required="true" value={form.cible} onChange={e=>setForm(f=>f?{...f,cible:e.target.value as FormulaireProduit['cible'],cibleId:''}:null)}><option value="bassin">Un bassin</option><option value="cuve">Une cuve</option><option value="systeme">Circuit complet</option></select></label>
-        {form.cible!=='systeme'&&<label>{form.cible==='bassin'?'Bassin':'Cuve'}<select value={form.cibleId} onChange={e=>changer('cibleId',e.target.value)}><option value="">{ancien&&ancien.target_type===form.cible&&!(ancien.basin_id||ancien.tank_id)?`${ancien.target_label} (supprimé)`:'Choisir…'}</option>{(form.cible==='bassin'?bassins:cuves).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
         <div className="water-product-form-pair"><label>Date d’ajout<input type="date" aria-required="true" value={form.date} onChange={e=>changer('date',e.target.value)}/></label><label>Heure d’ajout (Martinique)<input type="time" aria-required="true" value={form.heure} onChange={e=>changer('heure',e.target.value)}/></label></div>
       </fieldset>
     </ActionModal>}

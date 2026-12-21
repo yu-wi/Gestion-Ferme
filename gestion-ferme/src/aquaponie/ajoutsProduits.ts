@@ -4,6 +4,20 @@ export const unitesProduit = [{valeur:'g',libelle:'g'},{valeur:'kg',libelle:'kg'
 export type TypeCibleProduit = 'bassin' | 'cuve' | 'systeme';
 export type AjoutProduitEau = { id:string;product_name:string;quantity:number;unit:string;addition_date:string;addition_time:string;target_type:TypeCibleProduit;basin_id:string|null;tank_id:string|null;target_label:string;notes:string|null;updated_at:string };
 export type FormulaireProduit = { id:string;nom:string;quantite:string;unite:string;date:string;heure:string;cible:TypeCibleProduit;cibleId:string;notes:string };
+export const produitsCircuit = ['KSC5', 'Thé Compost'];
+
+type Point = { id: string; name: string };
+export function destinationCT1(bassins: Point[], cuves: Point[]) {
+  const correspond = (point: Point) => point.name.trim().toUpperCase() === 'CT1';
+  const destinations = [
+    ...cuves.filter(correspond).map(c => ({ cible: 'cuve' as const, cibleId: c.id })),
+    ...bassins.filter(correspond).map(b => ({ cible: 'bassin' as const, cibleId: b.id })),
+  ];
+  if (!destinations.length) throw new Error('CT1 introuvable. Vérifiez le nom de la cuve ou du bassin.');
+  if (destinations.length > 1) throw new Error('Plusieurs destinations portent le nom CT1. Vérifiez leurs noms.');
+  return destinations[0];
+}
+
 export function preparerAjoutProduit(form:FormulaireProduit,bassins:{id:string;name:string}[],cuves:{id:string;name:string}[],ancien?:AjoutProduitEau|null){
   const nom=form.nom.trim(),quantity=Number(form.quantite);
   if(!nom||nom.length>150)throw new Error('Indiquez un nom de produit de 1 à 150 caractères.');

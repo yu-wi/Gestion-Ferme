@@ -55,11 +55,6 @@ export default function ActionsRapides({
           icone: <PageIcon name="livraison" />,
           ouvrir: () => volaille("livraison"),
         },
-        {
-          titre: "Nouveau lot",
-          icone: <PageIcon name="plus" />,
-          ouvrir: () => volaille("lot"),
-        },
       ],
     },
     {

@@ -41,8 +41,8 @@ export default function SituationAquaponie({
 
   const pret = !!bassins && !!data?.cuves;
   return (
-    <section className="fh-card fh-aqua">
-      <div className="fh-head">
+    <details open className="fh-card fh-aqua">
+      <summary className="fh-head">
         <div>
           <h2>
             <PageIcon name="poisson" />
@@ -54,7 +54,7 @@ export default function SituationAquaponie({
           Résumé aquaponie
           <PageIcon name="chevron" />
         </Link>
-      </div>
+      </summary>
       {!data ? (
         <p role="status">Chargement de l’installation…</p>
       ) : (
@@ -173,6 +173,6 @@ export default function SituationAquaponie({
           )}
         </>
       )}
-    </section>
+    </details>
   );
 }

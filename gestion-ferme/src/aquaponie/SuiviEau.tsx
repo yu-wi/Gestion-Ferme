@@ -258,11 +258,11 @@ export function Historique({
     "Actions",
   ];
   return (
-    <section className="we-box we-history">
-      <h2>
+    <details open className="we-box we-history">
+      <summary><h2>
         <History />
         Historique du suivi
-      </h2>
+      </h2></summary>
       <div className="we-tools" onChange={() => setPage(1)}>
         {labels.map((l, i) => (
           <button
@@ -351,6 +351,6 @@ export function Historique({
           Suivant
         </button>
       </div>
-    </section>
+    </details>
   );
 }

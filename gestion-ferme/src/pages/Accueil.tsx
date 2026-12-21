@@ -1123,8 +1123,8 @@ const Accueil: React.FC<AccueilProps> = () => {
           )}
         </section>
       </div>
-      <section className="fh-card fh-poultry-status">
-        <div className="fh-head">
+      <details open className="fh-card fh-poultry-status">
+        <summary className="fh-head">
           <h2>
             <PageIcon name="volaille" />
             Situation de l’atelier volailles
@@ -1133,7 +1133,7 @@ const Accueil: React.FC<AccueilProps> = () => {
             Résumé volailles
             <PageIcon name="chevron" />
           </Link>
-        </div>
+        </summary>
         {effectifOk && (
           <>
             <div className="fh-grid fh-stats">
@@ -1198,7 +1198,7 @@ const Accueil: React.FC<AccueilProps> = () => {
             <PageIcon name="chevron" />
           </Link>
         </div>
-      </section>
+      </details>
       <SituationAquaponie data={ateliers} produit={produit} mesure={mesure} fermerMesure={() => setMesure(false)} onSaved={m=>setAteliers(a=>{
         if(!a)return a
         const mesures=trierMesuresEau([m,...(a.mesures??[]).filter(row=>row.id!==m.id)])

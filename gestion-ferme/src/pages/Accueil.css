@@ -397,7 +397,7 @@
 }
 .fh-action-group {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 10px;
 }
@@ -461,4 +461,31 @@
     width: 28px;
     height: 28px;
   }
+}
+
+.farm-home details.fh-card > summary.fh-head {
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.farm-home details.fh-card:not([open]) > summary.fh-head {
+  margin-bottom: 0;
+}
+.farm-home details.fh-card > summary::-webkit-details-marker {
+  display: none;
+}
+.farm-home details.fh-card > summary h2::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid var(--ferme-action);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.farm-home details.fh-aqua > summary h2::after {
+  border-color: var(--cyan);
+}
+.farm-home details.fh-card[open] > summary h2::after {
+  transform: translateY(-2px) rotate(45deg);
 }

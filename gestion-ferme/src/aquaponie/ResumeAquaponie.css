@@ -1,0 +1,302 @@
+.aqua-resume.ar {
+  --accent: #0d9488;
+  --link: #0f766e;
+  --line: var(--ferme-bordure, #e2e8f0);
+  --muted: #52657a;
+  color: #0f172a;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container: overview / inline-size;
+  gap: 14px;
+  font-size: 14px;
+}
+.ar .ar-panel,
+.ar-kpis article,
+.ar-quick button {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.ar .ar-quick {
+  background: #e4f2f3;
+  border-color: #c5dfe1;
+}
+.ar :is(h2, h3, p) {
+  margin: 0;
+}
+.ar h2,
+.ar header,
+.ar .ar-empty,
+.ar .ar-quick button,
+.ar .ar-kpis article,
+.ar .ar-alert,
+.ar header button,
+.ar-kpis button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ar h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ar header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ar button {
+  cursor: pointer;
+}
+.ar header button,
+.ar .ar-kpis button,
+.ar .ar-alert {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+}
+.ar :is(header, .ar-kpis) button:hover {
+  text-decoration: underline;
+}
+.ar .lucide {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+}
+.ar h2 .lucide,
+.ar-grid .lucide,
+.ar .ar-alert > .lucide:first-child {
+  box-sizing: content-box;
+  background: #e9f9f7;
+  color: var(--accent);
+  padding: 7px;
+  border-radius: 9px;
+}
+.ar header button .lucide,
+.ar .ar-kpis button .lucide {
+  padding: 0;
+  background: none;
+  width: 15px;
+  height: 15px;
+}
+.ar-grid,
+.ar-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.ar-columns {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.ar-quick .ar-grid {
+  margin-top: 10px;
+  grid-auto-rows: 1fr;
+}
+.ar .ar-quick button {
+  text-align: left;
+  color: inherit;
+  padding: 10px 12px;
+  min-height: 68px;
+  border-radius: 10px;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.ar .ar-quick button:hover,
+.ar .ar-alert:hover {
+  background: #f5fcfc;
+  border-color: var(--accent);
+}
+.ar small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.ar .ar-kpis article {
+  padding: 10px 12px;
+  align-items: flex-start;
+}
+.ar .ar-kpis h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.ar-kpis b,
+.ar-kpis strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.ar-kpis strong {
+  font-size: 17px;
+}
+.ar .ar-kpis button {
+  min-height: 22px;
+}
+.ar .ar-ok {
+  color: #15803d;
+}
+.ar .ar-warn {
+  color: #b45309;
+}
+.ar .ar-problem {
+  color: #dc2626;
+}
+.ar .ar-basin,
+.ar .ar-alert {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.ar-basin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.ar-id strong {
+  margin-right: 8px;
+  font-size: 16px;
+}
+.ar-values {
+  display: grid;
+  grid-template-columns: 1fr 0.65fr 1.4fr;
+  gap: 6px;
+}
+.ar-values small {
+  margin: 0;
+}
+.ar .ar-alert {
+  text-align: left;
+  width: 100%;
+  color: inherit;
+  padding-bottom: 5px;
+}
+.ar .ar-alert > .lucide:first-child,
+.ar-kpis article:has(.ar-warn) > .lucide {
+  background: #fff7ed;
+  color: #d97706;
+}
+.ar .ar-alert > .lucide:last-child {
+  margin-left: auto;
+  color: var(--link);
+}
+.ar .ar-empty,
+.ar .ar-panel > p {
+  margin-top: 10px;
+  color: var(--muted);
+}
+.ar .aquaponie-culture-mini {
+  margin-top: 8px;
+}
+.ar .aquaponie-culture-mini button {
+  color: var(--link);
+}
+.ar .water-analysis-main {
+  padding: 0;
+}
+.ar .water-compact-heading {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.ar .water-metric-tabs {
+  gap: 4px;
+}
+.ar .water-metric-tabs button {
+  color: var(--link);
+  background: white;
+  border-color: #c5dfe1;
+  font-size: 13px;
+  padding: 7px 12px;
+}
+.ar .water-metric-tabs button[aria-pressed="true"] {
+  background: #e4f2f3;
+  border-color: var(--accent);
+  color: #115e59;
+}
+.ar .water-chart-legend,
+.ar .water-compact-product-legend {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: flex-start;
+  margin: 8px 0 0;
+}
+.ar .water-compact-product-legend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ar .water-compact-product-legend span:first-child .water-icon {
+  color: #ffa21a;
+}
+.ar .water-compact-product-legend span:last-child .water-icon {
+  color: #0284c7;
+}
+.ar .water-selected-reading {
+  background: #f0fdfa;
+  border-color: #c5dfe1;
+  color: #115e59;
+  flex-wrap: wrap;
+}
+.ar .water-selected-reading button {
+  color: var(--link);
+}
+@container overview (max-width:940px) {
+  .ar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ar-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container overview (max-width:550px) {
+  .ar .ar-panel,
+  .ar .ar-kpis article,
+  .ar .ar-quick button {
+    padding: 10px;
+  }
+  .ar .ar-quick button,
+  .ar .ar-kpis article {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ar-grid {
+    gap: 7px;
+  }
+  .ar .ar-kpis button {
+    min-height: 40px;
+  }
+  .ar .ar-basin .ar-values {
+    grid-column: 1/-1;
+  }
+  .ar .ar-basin > small:last-child {
+    grid-column: 1/-1;
+  }
+  .ar .water-metric-tabs button {
+    padding: 6px;
+    font-size: 12px;
+    min-height: 40px;
+  }
+  .ar .aquaponie-culture-mini {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ar header button {
+    min-height: 40px;
+  }
+  .ar .water-time-chart {
+    height: 235px;
+  }
+}

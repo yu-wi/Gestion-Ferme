@@ -1,5 +1,4 @@
 import {toNumberOrNull,statutBassin as statusLabel} from '../aquaponie/situationEau'
-import { ActionIcon } from '../components/ActionButton';
 import PageHeader, {PageIcon} from '../components/PageHeader';
 import Poissons from '../aquaponie/Poissons';
 import AjoutsEauCircuit from '../aquaponie/AjoutsEauCircuit';
@@ -126,9 +125,7 @@ export default function Aquaponie() {
   const [cuves, setCuves] = useState<WaterTank[]>([]);
   const formulaireEau=useRef<{ouvrir:()=>void}>(null);
   const [ajoutsEau,setAjoutsEau]=useState<AjoutProduitEau[]>([]);
-  const [eauResumeErreur,setEauResumeErreur]=useState('');
   const formulaireProduit=useRef<{ouvrir:()=>void}>(null);
-  const [produitsResumeErreur,setProduitsResumeErreur]=useState('');
   const [ajoutsProduits, setAjoutsProduits] = useState<AjoutProduitEau[]>([]);
   const [mesures, setMesures] = useState<WaterMeasure[]>([]);
   const [cultures, setCultures] = useState<AquaCulture[]>([]);
@@ -177,8 +174,6 @@ export default function Aquaponie() {
     chargerAquaponie();
   }, []);
 
-  useEffect(()=>{if(activeTab!=="resume")return;let annule=false;chargerPages((a,b)=>supabase.from('aquaponie_product_additions').select('*').order('addition_date',{ascending:false}).order('id').range(a,b)).then(data=>{if(!annule){setAjoutsProduits(data as AjoutProduitEau[]);setProduitsResumeErreur('');}},()=>{if(!annule)setProduitsResumeErreur('Ajouts de produits indisponibles. Actualisez la page pour réessayer.');});return()=>{annule=true;};},[activeTab]);
-  useEffect(()=>{if(activeTab!=="resume")return;let annule=false;chargerPages((a,b)=>supabase.from('aquaponie_water_additions').select('*').order('addition_date',{ascending:false}).order('id').range(a,b)).then(data=>{if(!annule){setAjoutsEau(data as AjoutProduitEau[]);setEauResumeErreur('');}},()=>{if(!annule)setEauResumeErreur('Journal d’eau à activer avec supabase/aquaponie-ajouts-eau.sql, ou connexion à vérifier.');});return()=>{annule=true;};},[activeTab]);
 
   const basinById = useMemo(() => new Map(bassins.map((bassin) => [bassin.id, bassin])), [bassins]);
   const tankById = useMemo(() => new Map(cuves.map((cuve) => [cuve.id, cuve])), [cuves]);
@@ -224,10 +219,10 @@ export default function Aquaponie() {
     setModal("cuve");
   };
 
-  const [cible,setCible]=useState<string>()
-  const openMeasure = (measure?:WaterMeasure,id?:string) => {
+  const [cible,setCible]=useState<{type:'bassin'|'cuve';id:string}>()
+  const openMeasure = (measure?:WaterMeasure,id?:string,type:"bassin"|"cuve"="bassin") => {
     setEditingId(measure?.id??null)
-    setCible(id)
+    setCible(id ? {type,id} : undefined)
     setModal('mesure')
   }
 
@@ -415,27 +410,33 @@ export default function Aquaponie() {
         <button type="button" className={activeTab === "recoltes" ? "poultry-tab-active" : ""} onClick={() => setActiveTab("recoltes")}>Récoltes</button>
       </nav>
 
-      <PageHeader icon={icone} title={titre} subtitle={description}>
-        {activeTab === "resume" && (
-          <>
-            <button type="button" onClick={() => openMeasure()}>
-              <ActionIcon name="add" /> Mesure eau
-            </button>
-            <button type="button" onClick={() => openCulture()}>
-              <ActionIcon name="add" /> Culture
-            </button>
-          </>
-        )}
-      </PageHeader>
-
-
+      <PageHeader icon={icone} title={titre} subtitle={description} />
       {!databaseReady && (
         <section className="aquaponie-setup">
           Exécutez <strong>supabase/aquaponie-suivi.sql</strong> dans Supabase pour activer cette page.
         </section>
       )}
 
-      {activeTab === "resume" && <ResumeAquaponie cuves={cuves} ajoutsEau={ajoutsEau} bassins={bassins} mesures={mesures} cultures={activeCultures} ajouts={ajoutsProduits} seuils={seuils} loading={seuilsLoading} erreur={seuilsErreur} onRecharger={()=>void chargerSeuils()} onBassins={()=>setActiveTab('bassins')} onMesure={id=>{openMeasure(undefined,id);}} onCulture={()=>openCulture()} renderCulture={id=>{const c=activeCultures.find(c=>c.id===id);return c?<CultureCard culture={c} onEdit={()=>openCulture(c)}/>:null;}} produitsErreur={[produitsResumeErreur,eauResumeErreur].filter(Boolean).join(' ')}/>}
+      {activeTab === "resume" && <>
+        <ResumeAquaponie
+          cuves={cuves} bassins={bassins} mesures={mesures} cultures={activeCultures}
+          ajouts={ajoutsProduits} ajoutsEau={ajoutsEau}
+          seuils={seuils} loading={seuilsLoading} erreur={seuilsErreur}
+          onRecharger={()=>void chargerSeuils()}
+          onBassins={()=>setActiveTab('bassins')}
+          onParametres={()=>setActiveTab('parametres')}
+          onMesure={(id,type)=>openMeasure(undefined,id,type)}
+          onProduit={()=>formulaireProduit.current?.ouvrir()}
+          onEau={()=>formulaireEau.current?.ouvrir()}
+          onCulture={()=>openCulture()}
+          renderCulture={id=>{
+            const c=activeCultures.find(c=>c.id===id);
+            return c?<CultureCard culture={c} onEdit={()=>openCulture(c)}/>:null;
+          }}
+        />
+        <AjoutsProduitsEau saisieSeule controle={formulaireProduit} bassins={bassins} cuves={cuves} onChange={setAjoutsProduits}/>
+        <AjoutsEauCircuit saisieSeule controle={formulaireEau} onChange={setAjoutsEau}/>
+      </>}
 
       {activeTab === "poissons" && <Poissons bassins={bassins}/>}
 
@@ -589,7 +590,7 @@ export default function Aquaponie() {
       )}
 
       {modal==='mesure' && <MesureEau bassins={bassins} cuves={cuves} closeModal={closeModal}
-        point={cible?{type:'bassin',id:cible}:undefined}
+        point={cible}
         measure={mesures.find(m=>m.id===editingId)}
         onSaved={m=>setMesures(rows=>trierMesuresEau([m,...rows.filter(row=>row.id!==m.id)]))}/>}
 

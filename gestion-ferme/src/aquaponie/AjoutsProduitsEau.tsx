@@ -14,7 +14,13 @@ export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisi
   const [form,setForm]=useState<FormulaireProduit|null>(null),[ancien,setAncien]=useState<AjoutProduitEau|null>(null),[saving,setSaving]=useState(false),[erreurForm,setErreurForm]=useState('');
   const [recherche,setRecherche]=useState(''),[debut,setDebut]=useState(''),[fin,setFin]=useState(''),[limite,setLimite]=useState(20);
   const verrou=useRef(false),panneau=useRef<HTMLDivElement>(null);
-  const charger=useCallback(async()=>{setLoading(true);setErreur('');try{setAjouts(trierAjoutsProduits(await chargerPages((a,b)=>supabase.from(table).select('*').order('addition_date',{ascending:false}).order('addition_time',{ascending:false}).order('id').range(a,b)) as AjoutProduitEau[]));}catch(e){setErreur(messageErreur(e));}finally{setLoading(false);}},[]);
+  const charger=useCallback(async()=>{setLoading(true);setErreur('');try{const rows = trierAjoutsProduits(await chargerPages((a,b)=>supabase.from(table).select('*').order('addition_date',{ascending:false}).order('addition_time',{ascending:false}).order('id').range(a,b)) as AjoutProduitEau[]);
+    setAjouts(current => {
+      if (!saisieSeule) return rows;
+      const ids = new Set(rows.map(row => row.id));
+      return trierAjoutsProduits([...rows, ...current.filter(row => !ids.has(row.id))]);
+    });
+  }catch(e){setErreur(messageErreur(e));}finally{setLoading(false);}},[saisieSeule]);
   useEffect(()=>{void charger();},[charger]);
   useEffect(()=>{onChange?.(ajouts);},[ajouts,onChange]);
 
@@ -30,6 +36,7 @@ export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisi
   const supprimer=async(a:AjoutProduitEau)=>{if(verrou.current||!window.confirm(`Supprimer l’ajout de ${a.product_name} ?`))return;verrou.current=true;setSaving(true);try{const {error}=await supabase.from(table).delete().eq('id',a.id).eq('updated_at',a.updated_at).select('id').single();if(error)throw error;setAjouts(lignes=>lignes.filter(l=>l.id!==a.id));toast.success('Ajout supprimé.');}catch(e){setErreur(messageErreur(e));}finally{verrou.current=false;setSaving(false);}};
   const visibles=ajouts.filter(a=>(!recherche||`${a.product_name} ${a.target_label}`.toLocaleLowerCase('fr').includes(recherche.toLocaleLowerCase('fr')))&&(!debut||a.addition_date>=debut)&&(!fin||a.addition_date<=fin));
   const changer=(cle:keyof FormulaireProduit,valeur:string)=>setForm(f=>f?{...f,[cle]:valeur}:null);
+  if(saisieSeule && !form && !erreur)return null;
   return <section className={saisieSeule?"aqua-quick-product":"water-products"} aria-label="Ajouts de produits dans l’eau">
     {erreur&&<div className="daily-alert" role="alert">{erreur}<button type="button" onClick={()=>void charger()} disabled={loading}>Réessayer</button></div>}
     {!saisieSeule&&<details className="water-products-history"><summary>Historique des ajouts {!loading&&!erreur&&`(${ajouts.length})`}</summary>

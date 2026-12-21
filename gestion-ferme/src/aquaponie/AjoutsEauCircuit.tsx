@@ -15,8 +15,14 @@ export default function AjoutsEauCircuit({onChange,controle,saisieSeule=false}:{
   const [form,setForm]=useState<FormulaireProduit|null>(null),[ancien,setAncien]=useState<AjoutProduitEau|null>(null),[saving,setSaving]=useState(false),[erreurForm,setErreurForm]=useState('');
   const [recherche,setRecherche]=useState(''),[debut,setDebut]=useState(''),[fin,setFin]=useState(''),[limite,setLimite]=useState(20);
   const verrou=useRef(false),panneau=useRef<HTMLDivElement>(null);
-  const charger=useCallback(async()=>{setLoading(true);setErreur('');try{setAjouts(trierAjoutsProduits(await chargerPages((a,b)=>supabase.from(table).select('*').order('addition_date',{ascending:false}).order('addition_time',{ascending:false}).order('id').range(a,b)) as AjoutProduitEau[]));}catch(e){setErreur(messageErreur(e));}finally{setLoading(false);}},[]);
-  useEffect(()=>{if(!saisieSeule)void charger();},[charger,saisieSeule]);
+  const charger=useCallback(async()=>{setLoading(true);setErreur('');try{const rows = trierAjoutsProduits(await chargerPages((a,b)=>supabase.from(table).select('*').order('addition_date',{ascending:false}).order('addition_time',{ascending:false}).order('id').range(a,b)) as AjoutProduitEau[]);
+    setAjouts(current => {
+      if (!saisieSeule) return rows;
+      const ids = new Set(rows.map(row => row.id));
+      return trierAjoutsProduits([...rows, ...current.filter(row => !ids.has(row.id))]);
+    });
+  }catch(e){setErreur(messageErreur(e));}finally{setLoading(false);}},[saisieSeule]);
+  useEffect(()=>{if(!saisieSeule || onChange)void charger();},[charger,saisieSeule,onChange]);
   useEffect(()=>{onChange?.(ajouts);},[ajouts,onChange]);
 
   const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'Eau',quantite:'',unite:'L',date:dateMartinique(),heure:heureMartinique(),cible:'systeme',cibleId:'',notes:''});};
@@ -30,7 +36,7 @@ export default function AjoutsEauCircuit({onChange,controle,saisieSeule=false}:{
   const supprimer=async(a:AjoutProduitEau)=>{if(verrou.current||!window.confirm(`Supprimer l’ajout d’eau du ${a.addition_date} à ${a.addition_time.slice(0,5)} ?`))return;verrou.current=true;setSaving(true);try{const {error}=await supabase.from(table).delete().eq('id',a.id).eq('updated_at',a.updated_at).select('id').single();if(error)throw error;setAjouts(lignes=>lignes.filter(l=>l.id!==a.id));toast.success('Ajout supprimé.');}catch(e){setErreur(messageErreur(e));}finally{verrou.current=false;setSaving(false);}};
   const visibles=ajouts.filter(a=>(!recherche||`${a.notes||''} ${a.target_label}`.toLocaleLowerCase('fr').includes(recherche.toLocaleLowerCase('fr')))&&(!debut||a.addition_date>=debut)&&(!fin||a.addition_date<=fin));
   const changer=(cle:keyof FormulaireProduit,valeur:string)=>setForm(f=>f?{...f,[cle]:valeur}:null);
-  if(saisieSeule && !form)return null;
+  if(saisieSeule && !form && !erreur)return null;
   return <section className="water-products" aria-label="Ajouts d’eau dans le circuit">
     {erreur&&<div className="daily-alert" role="alert">{erreur}<button type="button" onClick={()=>void charger()} disabled={loading}>Réessayer</button></div>}
     {!saisieSeule && <details className="water-products-history"><summary>Historique des ajouts d’eau {!loading&&!erreur&&`(${ajouts.length})`}</summary>

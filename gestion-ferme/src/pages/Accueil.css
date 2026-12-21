@@ -361,8 +361,16 @@
   }
 }
 
-.fh-quick {
+.farm-home .fh-card.fh-quick {
   container: shortcuts / inline-size;
+  background: #e8eff8;
+  border-color: #c9d8ea;
+}
+.farm-home .fh-card.fh-quick :is(h2, h3) {
+  color: #243d5c;
+}
+.farm-home .fh-quick small {
+  color: #475569;
 }
 .fh-quick-head {
   display: flex;
@@ -375,10 +383,10 @@
 }
 .farm-home .fh-quick-head :is(a, button) {
   min-height: 40px;
-  color: var(--ferme-action);
+  color: #1d4ed8;
 }
 .farm-home .fh-quick-head button {
-  color: var(--ferme-planning);
+  color: #6d28d9;
 }
 .fh-action-group {
   display: grid;
@@ -398,7 +406,7 @@
 .fh-action-group h3::after {
   content: "";
   flex: 1;
-  border-top: 1px solid var(--ferme-bordure);
+  border-top: 1px solid #c5d3e5;
 }
 .farm-home .fh-quick .fh-action-group button {
   min-height: 68px;
@@ -412,7 +420,7 @@
   transition: background 150ms, border-color 150ms;
 }
 .farm-home .fh-quick .fh-action-group button:is(:hover, :focus-visible):enabled {
-  background: color-mix(in srgb, var(--ink) 4%, white);
+  background: color-mix(in srgb, var(--ink) 3%, white);
   border-color: color-mix(in srgb, var(--ink) 55%, white);
 }
 .farm-home .fh-quick .fh-action-group small {

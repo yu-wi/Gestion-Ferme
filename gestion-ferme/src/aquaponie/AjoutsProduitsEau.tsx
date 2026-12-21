@@ -24,7 +24,7 @@ export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisi
   useEffect(()=>{void charger();},[charger]);
   useEffect(()=>{onChange?.(ajouts);},[ajouts,onChange]);
 
-  const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'',quantite:'',unite:'',date:dateMartinique(),heure:heureMartinique(),cible:'cuve',cibleId:'',notes:''});};
+  const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'',quantite:'',unite:'g',date:dateMartinique(),heure:heureMartinique(),cible:'cuve',cibleId:'',notes:''});};
   useImperativeHandle(controle,()=>({ouvrir:()=>{if(!verrou.current)ouvrir();}}));
   const enregistrer=async()=>{if(!form||verrou.current)return;verrou.current=true;setSaving(true);setErreurForm('');try{
     const saisie = ancien ? form : { ...form, ...destinationCT1(bassins, cuves) };

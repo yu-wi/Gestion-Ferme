@@ -136,7 +136,6 @@ export default function SaisieQuotidienne() {
   const [ficheMobile, setFicheMobile] = useState(false);
   const [stockOuvert, setStockOuvert] = useState(false);
   const liste = useRef<HTMLDivElement>(null);
-  const fiche = useRef<HTMLElement>(null);
   const [triInverse, setTriInverse] = useState(false);
   const [date, setDate] = useState(aujourdHui);
   const [donnees, setDonnees] = useState<Donnees | null>(null);
@@ -324,7 +323,6 @@ export default function SaisieQuotidienne() {
       if (haut < panneau.scrollTop || haut + bouton.offsetHeight > panneau.scrollTop + panneau.clientHeight)
         panneau.scrollTop = haut - (panneau.clientHeight - bouton.offsetHeight) / 2;
     }
-    fiche.current?.scrollTo(0, 0);
   }, [identifiant, ficheMobile, filtre, triInverse]);
 
   const choisir = (lot: LotQuotidien) => {
@@ -753,7 +751,7 @@ export default function SaisieQuotidienne() {
                   )}
                 </div>
               </section>
-              <article className="sq-editor sq-box" ref={fiche} aria-label="Saisie du lot sélectionné">
+              <article className="sq-editor sq-box" aria-label="Saisie du lot sélectionné">
                 {actif ? afficherLot(actif) : <p>Sélectionnez une autre date ou un autre filtre.</p>}
               </article>
             </div>

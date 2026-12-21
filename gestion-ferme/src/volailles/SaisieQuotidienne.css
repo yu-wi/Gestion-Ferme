@@ -249,9 +249,11 @@
 }
 .sq-rows,
 .sq-editor {
+  position: relative;
+}
+.sq-rows {
   overflow: auto;
   scrollbar-width: thin;
-  position: relative;
 }
 .sq-row {
   display: grid;
@@ -482,11 +484,8 @@
     display: flex;
     flex-direction: column;
   }
+  .sq-work,
   .sq-work > * {
-    flex: 1;
-  }
-  .sq-work:not(.sq-open),
-  .sq-list {
     flex: 1 0 auto;
   }
   .sq-rows {
@@ -706,9 +705,6 @@
   }
   .sq-rows {
     overscroll-behavior-y: contain;
-  }
-  .sq-editor {
-    overflow: visible;
   }
 }
 

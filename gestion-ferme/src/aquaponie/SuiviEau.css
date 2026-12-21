@@ -1,0 +1,290 @@
+.water-parameters-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  background: #f3f5f7;
+}
+.water-parameters-page .we-box {
+  min-width: 0;
+  background: white;
+  color: #193447;
+  border: 1px solid #dce5e9;
+  border-radius: 14px;
+  padding: 16px;
+  font-size: 14px;
+}
+.we-box h2,
+.we-tools,
+.we-box label,
+.we-box button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.water-parameters-page .we-box h2 {
+  color: #193447;
+  font-size: 18px;
+  margin: 0 auto 10px 0;
+  font-weight: 650;
+}
+.we-box h2 svg {
+  color: #0d9488;
+  width: 21px;
+}
+.we-box small,
+.we-box label,
+.we-box p {
+  color: #526879;
+  font-size: 13px;
+}
+.we-box small {
+  display: block;
+  font-weight: 400;
+}
+.we-box button,
+.we-box select,
+.we-box input:not([type="checkbox"]) {
+  background: white;
+  border: 1px solid #d5e1e6;
+  border-radius: 8px;
+  min-height: 38px;
+  max-width: 100%;
+  min-width: 0;
+  color: #193447;
+  font: inherit;
+  width: auto;
+  padding: 6px 10px;
+}
+.we-box button {
+  display: inline-flex;
+  font-weight: 600;
+  cursor: pointer;
+  justify-content: center;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.we-box button:hover,
+.we-box button[aria-pressed="true"] {
+  border-color: #0d9488;
+  color: #09675f;
+  background: #effcf9;
+}
+.we-box button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.we-box button svg {
+  height: 17px;
+  width: 17px;
+}
+.water-parameters-page .we-quick {
+  background: #e4f1f1;
+  border-color: #c5dfe1;
+}
+.we-quick > div,
+.we-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.we-quick button {
+  padding: 12px;
+  text-align: left;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.we-quick button svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  flex: none;
+  border-radius: 11px;
+  background: color-mix(in srgb, currentColor 10%, white);
+}
+.we-quick small {
+  margin-top: 3px;
+}
+.we-tools {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.we-box fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.we-box legend {
+  position: absolute;
+  clip-path: inset(100%);
+}
+.we-box fieldset label {
+  cursor: pointer;
+  min-height: 40px;
+  gap: 5px;
+}
+.we-box input[type="checkbox"] {
+  accent-color: #0d9488;
+  width: 17px;
+  height: 17px;
+}
+.we-box label span,
+.we-box td i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.we-box .we-toggle {
+  display: none;
+}
+.we-chart .water-compact-product-legend {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.we-chart .water-compact-product-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.we-chart .water-compact-product-legend span:first-child svg {
+  color: #b45309;
+}
+.we-chart .water-compact-product-legend span:last-child svg {
+  color: #0284c7;
+}
+.we-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  margin-top: 14px;
+}
+.we-stats article {
+  border: 1px solid #dce5e9;
+  border-top: 3px solid;
+  border-radius: 9px;
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.we-stats b {
+  font-size: 15px;
+}
+.we-box table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.we-box :is(th, td) {
+  padding: 9px;
+  text-align: right;
+  border-bottom: 1px solid #e6edf1;
+  overflow-wrap: anywhere;
+}
+.we-box th {
+  background: #f5f8fa;
+  color: #506376;
+  font-size: 13px;
+}
+.we-box :is(th, td):nth-child(-n + 2) {
+  text-align: left;
+}
+.we-history td:last-child {
+  white-space: nowrap;
+  padding: 4px;
+}
+.we-history td button {
+  border: none;
+  color: #087873;
+}
+.we-history .we-tools:last-child {
+  justify-content: center;
+  margin: 10px 0 0;
+}
+@media (max-width: 760px) {
+  .water-parameters-page .we-box {
+    padding: 12px;
+  }
+  .we-box .we-toggle {
+    display: flex;
+    margin-bottom: 10px;
+  }
+  .we-filter:not(.open) {
+    display: none;
+  }
+  .we-box :is(button, select, label) {
+    min-height: 44px;
+  }
+  .we-quick > div {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .we-quick button {
+    padding: 7px 10px;
+  }
+  .we-box table,
+  .we-box tbody {
+    display: block;
+  }
+  .we-box thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    overflow: hidden;
+  }
+  .we-box h2 {
+    flex-wrap: nowrap;
+  }
+  .we-box h2 svg {
+    flex: none;
+  }
+  .we-box tr {
+    display: grid;
+    grid-template-columns: repeat(6,minmax(0,1fr));
+    gap: 8px;
+    align-items: center;
+    padding: 9px 0;
+    border-top: 1px solid #dce5e9;
+  }
+  .we-box td,
+  .we-history td:last-child {
+    padding: 0;
+    text-align: left;
+    border: 0;
+    font-size: 13px;
+  }
+  .we-box td {
+    grid-column: span 3;
+  }
+  .we-history td:last-child {
+    grid-column: 1 / -1;
+  }
+  .we-box td:first-child {
+    margin-right: auto;
+    font-weight: 600;
+  }
+  .we-box td[data-label] {
+    grid-column: span 2;
+  }
+  .we-box td[data-label]:before {
+    display: block;
+    content: attr(data-label);
+    font-size: 11px;
+    color: #526879;
+  }
+  .we-history td:last-child {
+    margin-left: auto;
+  }
+  .we-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .we-chart .water-chart-legend {
+    gap: 8px;
+  }
+}

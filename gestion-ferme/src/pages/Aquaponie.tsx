@@ -5,9 +5,8 @@ import AjoutsEauCircuit from '../aquaponie/AjoutsEauCircuit';
 import {useSearchParams} from 'react-router-dom';
 import {ongletAquaponie,type AquaTab} from '../aquaponie/navigationAquaponie';
 import ResumeAquaponie from '../aquaponie/ResumeAquaponie';
-import IconeEau, {type NomIconeEau} from '../aquaponie/IconeEau';
 import { useSeuilsEau } from '../aquaponie/useSeuilsEau';
-import type { AjoutProduitEau } from '../aquaponie/ajoutsProduits';
+import type { AjoutProduitEau, ControleAjout } from '../aquaponie/ajoutsProduits';
 import AjoutsProduitsEau from '../aquaponie/AjoutsProduitsEau';
 import AnalyseEau from '../aquaponie/AnalyseEau';
 import { chargerPages } from '../volailles/chargerPages';
@@ -123,9 +122,9 @@ export default function Aquaponie() {
   const setActiveTab=(onglet:AquaTab)=>setSearchParams(anciens=>{const suivants=new URLSearchParams(anciens);if(onglet==='resume')suivants.delete('onglet');else suivants.set('onglet',onglet);return suivants;});
   const [bassins, setBassins] = useState<Basin[]>([]);
   const [cuves, setCuves] = useState<WaterTank[]>([]);
-  const formulaireEau=useRef<{ouvrir:()=>void}>(null);
+  const formulaireEau=useRef<ControleAjout>(null);
   const [ajoutsEau,setAjoutsEau]=useState<AjoutProduitEau[]>([]);
-  const formulaireProduit=useRef<{ouvrir:()=>void}>(null);
+  const formulaireProduit=useRef<ControleAjout>(null);
   const [ajoutsProduits, setAjoutsProduits] = useState<AjoutProduitEau[]>([]);
   const [mesures, setMesures] = useState<WaterMeasure[]>([]);
   const [cultures, setCultures] = useState<AquaCulture[]>([]);
@@ -175,10 +174,7 @@ export default function Aquaponie() {
   }, []);
 
 
-  const basinById = useMemo(() => new Map(bassins.map((bassin) => [bassin.id, bassin])), [bassins]);
-  const tankById = useMemo(() => new Map(cuves.map((cuve) => [cuve.id, cuve])), [cuves]);
   const cultureById = useMemo(() => new Map(cultures.map((culture) => [culture.id, culture])), [cultures]);
-  const latestMeasure = mesures[0];
   const activeCultures = cultures.filter((culture) => culture.status !== "recolte");
 
   const closeModal = () => {
@@ -490,34 +486,9 @@ export default function Aquaponie() {
 
       {activeTab === "parametres" && (
         <section className="water-parameters-page">
-          <div className="water-latest-panel"><div className="water-latest-title"><span aria-hidden="true"><IconeEau nom="releve"/></span><div><h2>Dernier relevé</h2><p><IconeEau nom="calendrier"/> {latestMeasure?`${latestMeasure.measure_date.split('-').reverse().join('/')} à ${latestMeasure.measure_time?.slice(0,5)||'heure non renseignée'}`:'Aucun relevé enregistré'}</p></div></div>
-          <div className="aquaponie-last-measure">
-            <MeasureValue icone="temperature" label="Température" value={latestMeasure?.temperature_c} suffix="°C" />
-            <MeasureValue icone="produit" label="pH" value={latestMeasure?.ph} />
-            <MeasureValue icone="ec" label="EC" value={latestMeasure?.conductivity} />
-          </div><button type="button" className="water-new-measure" onClick={()=>openMeasure()}><IconeEau nom="plus"/> Enregistrer une mesure</button></div>
-          <AnalyseEau cuves={cuves} ajoutsEau={ajoutsEau} onAjouterEau={()=>formulaireEau.current?.ouvrir()} onAjouterProduit={()=>formulaireProduit.current?.ouvrir()} onSupprimer={id=>void deleteRow("aquaponie_water_measures",id,"cette mesure",idSupprime=>setMesures(lignes=>lignes.filter(m=>m.id!==idSupprime)))} ajouts={ajoutsProduits} mesures={mesures} bassins={bassins} onModifier={id=>{const mesure=mesures.find(m=>m.id===id);if(mesure)openMeasure(mesure);}}/>
-          <AjoutsProduitsEau controle={formulaireProduit} bassins={bassins} cuves={cuves} onChange={setAjoutsProduits}/>
-          <AjoutsEauCircuit controle={formulaireEau} onChange={setAjoutsEau}/>
-          <details className="aquaponie-measure-timeline aquaponie-releves-details">
-            <summary>Derniers relevés ({Math.min(mesures.length, 8)})</summary>
-            {mesures.slice(0, 8).map((mesure) => (
-              <article key={mesure.id} className="aquaponie-measure-row">
-                <div>
-                  <strong>{formatDateCourte(new Date(`${mesure.measure_date}T00:00:00`))} · {mesure.measure_time?.slice(0,5) || "Heure non renseignée"}</strong>
-                  <small>
-                    {mesure.target_type === "cuve" ? "Cuve" : "Bassin"} · {mesure.target_type === "cuve" ? (mesure.tank_id ? tankById.get(mesure.tank_id)?.name || "Cuve" : "Toutes les cuves") : (mesure.basin_id ? basinById.get(mesure.basin_id)?.name || "Bassin" : "Tous les bassins")}
-                  </small>
-                </div>
-                <p>
-                  <span>Temp. {mesure.temperature_c ?? "–"}</span>
-                  <span>pH {mesure.ph ?? "–"}</span><span>EC {mesure.conductivity ?? "–"}</span>
-                </p>
-                <RowActions onEdit={() => openMeasure(mesure)} onDelete={() => deleteRow("aquaponie_water_measures", mesure.id, "cette mesure", (id) => setMesures((current) => current.filter((item) => item.id !== id)))} />
-              </article>
-            ))}
-            {!mesures.length && <EmptyState label="Aucune mesure enregistrée." />}
-          </details>
+          <AnalyseEau onMesure={()=>openMeasure()} controleProduit={formulaireProduit} controleEau={formulaireEau} cuves={cuves} ajoutsEau={ajoutsEau} onAjouterEau={()=>formulaireEau.current?.ouvrir()} onAjouterProduit={()=>formulaireProduit.current?.ouvrir()} onSupprimer={id=>void deleteRow("aquaponie_water_measures",id,"cette mesure",idSupprime=>setMesures(lignes=>lignes.filter(m=>m.id!==idSupprime)))} ajouts={ajoutsProduits} mesures={mesures} bassins={bassins} onModifier={id=>{const mesure=mesures.find(m=>m.id===id);if(mesure)openMeasure(mesure);}}/>
+          <AjoutsProduitsEau saisieSeule controle={formulaireProduit} bassins={bassins} cuves={cuves} onChange={setAjoutsProduits}/>
+          <AjoutsEauCircuit saisieSeule controle={formulaireEau} onChange={setAjoutsEau}/>
         </section>
       )}
 
@@ -647,9 +618,6 @@ function CultureCard({ culture, onEdit }: { culture: AquaCulture; onEdit: () => 
   );
 }
 
-function MeasureValue({ label, value, suffix = "", icone }: { label: string; value?: number | null; suffix?: string; icone?: NomIconeEau }) {
-  return <div className={`water-value water-value-${icone}`}><span className="water-icon-bubble"><IconeEau nom={icone||"releve"}/></span><div className="water-value-text"><small>{label}</small><strong>{value == null ? "–" : `${formatNombre(value, 2)} ${suffix}`}</strong></div></div>;
-}
 
 function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   return <div className="aquaponie-row-actions"><button type="button" onClick={onEdit}>✎</button><button type="button" onClick={onDelete}>⌫</button></div>;

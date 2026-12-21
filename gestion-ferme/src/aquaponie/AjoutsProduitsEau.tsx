@@ -9,7 +9,7 @@ import {destinationCT1,produitsCircuit,preparerAjoutProduit,trierAjoutsProduits,
 const table='aquaponie_product_additions';
 const installation='Le journal des produits doit être activé : exécutez supabase/aquaponie-ajouts-produits.sql dans Supabase SQL Editor.';
 const messageErreur=(e:unknown)=>{const code=(e as {code?:string})?.code;return ['PGRST205','42P01','PGRST204','42703'].includes(code||'')?installation:e instanceof Error?e.message:'Opération impossible. Réessayez ou actualisez les données.';};
-export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisieSeule}:{saisieSeule?:boolean;controle?:Ref<{ouvrir:()=>void}>;onChange?:(ajouts:AjoutProduitEau[])=>void;bassins:{id:string;name:string}[];cuves:{id:string;name:string}[]}){
+export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisieSeule}:{saisieSeule?:boolean;controle?:Ref<import('./ajoutsProduits').ControleAjout>;onChange?:(ajouts:AjoutProduitEau[])=>void;bassins:{id:string;name:string}[];cuves:{id:string;name:string}[]}){
   const [ajouts,setAjouts]=useState<AjoutProduitEau[]>([]),[loading,setLoading]=useState(true),[erreur,setErreur]=useState('');
   const [form,setForm]=useState<FormulaireProduit|null>(null),[ancien,setAncien]=useState<AjoutProduitEau|null>(null),[saving,setSaving]=useState(false),[erreurForm,setErreurForm]=useState('');
   const [recherche,setRecherche]=useState(''),[debut,setDebut]=useState(''),[fin,setFin]=useState(''),[limite,setLimite]=useState(20);
@@ -25,7 +25,7 @@ export default function AjoutsProduitsEau({bassins,cuves,onChange,controle,saisi
   useEffect(()=>{onChange?.(ajouts);},[ajouts,onChange]);
 
   const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'',quantite:'',unite:'g',date:dateMartinique(),heure:heureMartinique(),cible:'cuve',cibleId:'',notes:''});};
-  useImperativeHandle(controle,()=>({ouvrir:()=>{if(!verrou.current)ouvrir();}}));
+  useImperativeHandle(controle,()=>({ouvrir:(a?:AjoutProduitEau)=>{if(!verrou.current)ouvrir(a);},supprimer:(a:AjoutProduitEau)=>void supprimer(a)}));
   const enregistrer=async()=>{if(!form||verrou.current)return;verrou.current=true;setSaving(true);setErreurForm('');try{
     const saisie = ancien ? form : { ...form, ...destinationCT1(bassins, cuves) };
     const payload=preparerAjoutProduit(saisie,bassins,cuves,ancien);

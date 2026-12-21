@@ -10,7 +10,7 @@ import {trierAjoutsProduits,type AjoutProduitEau,type FormulaireProduit} from '.
 const table='aquaponie_water_additions';
 const installation='Le journal des ajouts d’eau doit être activé : exécutez supabase/aquaponie-ajouts-eau.sql dans Supabase SQL Editor.';
 const messageErreur=(e:unknown)=>{const code=(e as {code?:string})?.code;return ['PGRST205','42P01','PGRST204','42703'].includes(code||'')?installation:e instanceof Error?e.message:'Opération impossible. Réessayez ou actualisez les données.';};
-export default function AjoutsEauCircuit({onChange,controle,saisieSeule=false}:{saisieSeule?:boolean;controle?:Ref<{ouvrir:()=>void}>;onChange?:(ajouts:AjoutProduitEau[])=>void}){
+export default function AjoutsEauCircuit({onChange,controle,saisieSeule=false}:{saisieSeule?:boolean;controle?:Ref<import('./ajoutsProduits').ControleAjout>;onChange?:(ajouts:AjoutProduitEau[])=>void}){
   const [ajouts,setAjouts]=useState<AjoutProduitEau[]>([]),[loading,setLoading]=useState(true),[erreur,setErreur]=useState('');
   const [form,setForm]=useState<FormulaireProduit|null>(null),[ancien,setAncien]=useState<AjoutProduitEau|null>(null),[saving,setSaving]=useState(false),[erreurForm,setErreurForm]=useState('');
   const [recherche,setRecherche]=useState(''),[debut,setDebut]=useState(''),[fin,setFin]=useState(''),[limite,setLimite]=useState(20);
@@ -26,7 +26,7 @@ export default function AjoutsEauCircuit({onChange,controle,saisieSeule=false}:{
   useEffect(()=>{onChange?.(ajouts);},[ajouts,onChange]);
 
   const ouvrir=(a?:AjoutProduitEau)=>{setAncien(a||null);setErreurForm('');setForm(a?{id:a.id,nom:a.product_name,quantite:String(a.quantity),unite:a.unit,date:a.addition_date,heure:a.addition_time.slice(0,5),cible:a.target_type,cibleId:a.basin_id||a.tank_id||'',notes:a.notes||''}:{id:crypto.randomUUID(),nom:'Eau',quantite:'',unite:'L',date:dateMartinique(),heure:heureMartinique(),cible:'systeme',cibleId:'',notes:''});};
-  useImperativeHandle(controle,()=>({ouvrir:()=>{if(!verrou.current)ouvrir();}}));
+  useImperativeHandle(controle,()=>({ouvrir:(a?:AjoutProduitEau)=>{if(!verrou.current)ouvrir(a);},supprimer:(a:AjoutProduitEau)=>void supprimer(a)}));
   const enregistrer=async()=>{if(!form||verrou.current)return;verrou.current=true;setSaving(true);setErreurForm('');try{
     const payload=preparerAjoutEauCircuit(form);
     const requete=ancien?supabase.from(table).update(payload).eq('id',ancien.id).eq('updated_at',ancien.updated_at):supabase.from(table).upsert(payload,{onConflict:'id'});

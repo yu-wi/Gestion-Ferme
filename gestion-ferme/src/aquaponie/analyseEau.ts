@@ -17,9 +17,12 @@ export function instantMesureEau(date: string, heure?: string | null) {
   const instant=Date.parse(`${date}T${heure.length===5?heure+':00':heure}-04:00`);
   return Number.isFinite(instant) ? instant : null;
 }
-export function analyserEau(mesures: MesureAnalyseEau[], bassins: BassinAnalyseEau[], selection: string[], metrique: MetriqueEau, date: string, periode: 'jour' | 'semaine' | 'mois') {
+export const periodesEau={semaine:'7 jours',15:'15 jours',30:'30 jours',90:'90 jours',personnalisee:'Période personnalisée',jour:'Une journée',mois:'Un mois'};
+export type PeriodeEau='jour'|'semaine'|'mois'|'15'|'30'|'90'|'personnalisee';
+export function analyserEau(mesures: MesureAnalyseEau[], bassins: BassinAnalyseEau[], selection: string[], metrique: MetriqueEau, date: string, periode: PeriodeEau, debutChoisi=date) {
   const finJour=Date.parse(`${date}T00:00:00-04:00`);
-  const debut=periode==='mois'?Date.parse(`${date.slice(0,7)}-01T00:00:00-04:00`):finJour-(periode==='semaine'?6:0)*86400000;
+  const jours=periode==='semaine'?7:periode==='15'||periode==='30'||periode==='90'?Number(periode):1;
+  const debut=periode==='personnalisee'?Date.parse(`${debutChoisi}T00:00:00-04:00`):periode==='mois'?Date.parse(`${date.slice(0,7)}-01T00:00:00-04:00`):finJour-(jours-1)*86400000;
   const suivant=new Date(debut-4*3600000);suivant.setUTCMonth(suivant.getUTCMonth()+1);
   const fin=periode==='mois'?suivant.getTime()+4*3600000:finJour+86400000;
   const dateDebut=new Date(debut-4*3600000).toISOString().slice(0,10);

@@ -338,8 +338,17 @@
 .farm-home .fh-card .fh-head h2 svg {
   color: var(--ferme-action);
 }
-.farm-home .fh-pair .fh-card .fh-head h2 svg {
+.farm-home .fh-card.fh-day {
+  background-color: #f5f3ff;
+}
+.farm-home .fh-card.fh-tasks {
+  background-color: #fff7ed;
+}
+.farm-home .fh-card.fh-day .fh-head h2 svg {
   color: var(--ferme-planning);
+}
+.farm-home .fh-card.fh-tasks .fh-head h2 svg {
+  color: var(--ferme-attente);
 }
 .farm-home .fh-quick button:disabled {
   opacity: 0.6;

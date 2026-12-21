@@ -1023,7 +1023,7 @@ const Accueil: React.FC<AccueilProps> = () => {
         )}
       </section>
       <div className="fh-pair">
-        <section className="fh-card">
+        <section className="fh-card fh-day">
           <div className="fh-head">
             <h2>
               <PageIcon name="calendrier" />
@@ -1055,7 +1055,7 @@ const Accueil: React.FC<AccueilProps> = () => {
             </p>
           )}
         </section>
-        <section className="fh-card">
+        <section className="fh-card fh-tasks">
           <div className="fh-head">
             <h2>
               <PageIcon name="taches" />

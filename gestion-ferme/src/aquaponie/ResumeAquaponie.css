@@ -11,8 +11,7 @@
   font-size: 14px;
 }
 .ar .ar-panel,
-.ar-kpis article,
-.ar-quick button {
+.ar-kpis article {
   min-width: 0;
   background: white;
   border: 1px solid var(--line);
@@ -20,17 +19,12 @@
   border-radius: 14px;
   overflow-wrap: anywhere;
 }
-.ar .ar-quick {
-  background: #e4f2f3;
-  border-color: #c5dfe1;
-}
 .ar :is(h2, h3, p) {
   margin: 0;
 }
 .ar h2,
 .ar header,
 .ar .ar-empty,
-.ar .ar-quick button,
 .ar .ar-kpis article,
 .ar .ar-alert,
 .ar header button,
@@ -64,7 +58,7 @@
 .ar :is(header, .ar-kpis) button:hover {
   text-decoration: underline;
 }
-.ar .lucide {
+.ar .lucide:where(:not(.aqua-actions *)) {
   flex: none;
   width: 18px;
   height: 18px;
@@ -96,26 +90,11 @@
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 14px;
 }
-.ar-quick .ar-grid {
-  margin-top: 10px;
-  grid-auto-rows: 1fr;
-}
-.ar .ar-quick button {
-  text-align: left;
-  color: inherit;
-  padding: 10px 12px;
-  min-height: 68px;
-  border-radius: 10px;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.ar .ar-quick button:hover,
 .ar .ar-alert:hover {
   background: #f5fcfc;
   border-color: var(--accent);
 }
-.ar small {
+.ar small:where(:not(.aqua-actions *)) {
   display: block;
   font-size: 12px;
   color: var(--muted);
@@ -263,11 +242,9 @@
 }
 @container overview (max-width:550px) {
   .ar .ar-panel,
-  .ar .ar-kpis article,
-  .ar .ar-quick button {
+  .ar .ar-kpis article {
     padding: 10px;
   }
-  .ar .ar-quick button,
   .ar .ar-kpis article {
     align-items: flex-start;
     flex-direction: column;

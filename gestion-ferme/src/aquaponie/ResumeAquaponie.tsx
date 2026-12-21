@@ -1,11 +1,10 @@
+import ActionsAquaponie from "./ActionsAquaponie";
 import { useRef, type ReactNode } from "react";
 import {
   ArrowRight,
   ChartNoAxesCombined,
   Droplet,
-  Droplets,
   Fish,
-  FlaskConical,
   Plus,
   Sprout,
   TriangleAlert,
@@ -95,37 +94,13 @@ export default function ResumeAquaponie({
       : !bassins.length
         ? "Sans bilan"
         : "Seuils respectés";
-  const actions = [
-    [Droplet, "Mesure d’eau", "Température, pH, EC", () => onMesure()],
-    [FlaskConical, "Ajout de produit", "Enregistrer un apport", onProduit],
-    [Droplets, "Ajout d’eau", "Enregistrer un volume", onEau],
-    [Sprout, "Nouvelle culture", "Suivi végétal", onCulture],
-  ] as const;
   const voirAlertes = () => {
     alertesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     alertesRef.current?.focus({ preventScroll: true });
   };
   return (
     <section className="aqua-resume ar">
-      <section className="ar-panel ar-quick">
-        <h2>Actions rapides</h2>
-        <div className="ar-grid">
-          {actions.map(([Icon, titre, detail, ouvrir]) => (
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              key={titre}
-              onClick={ouvrir}
-            >
-              <Icon />
-              <span>
-                <strong>{titre}</strong>
-                <small>{detail}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <ActionsAquaponie onMesure={onMesure} onProduit={onProduit} onEau={onEau} onCulture={onCulture} />
       <div className="ar-grid ar-kpis">
         <article>
           <Fish />

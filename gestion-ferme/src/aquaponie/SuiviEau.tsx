@@ -1,11 +1,8 @@
+import ActionsAquaponie from "./ActionsAquaponie";
 import { useState, type RefObject } from "react";
 import {
-  Droplet,
-  Droplets,
-  FlaskConical,
   Pencil,
   Trash2,
-  Zap,
   History,
   ClipboardList,
 } from "lucide-react";
@@ -77,47 +74,7 @@ export function Apercu({
   Actions & { onAjouterProduit?: () => void; onAjouterEau?: () => void }) {
   return (
     <>
-      <section className="we-box we-quick">
-        <h2>
-          <Zap />
-          Actions rapides
-        </h2>
-        <div>
-          {(
-            [
-              [
-                Droplet,
-                "Enregistrer une mesure",
-                "Température, pH, EC",
-                onMesure,
-                "#0D9488",
-              ],
-              [
-                FlaskConical,
-                "Ajout de produit",
-                "Enregistrer un apport",
-                onAjouterProduit,
-                "#D97706",
-              ],
-              [
-                Droplets,
-                "Ajout d’eau",
-                "Enregistrer un volume",
-                onAjouterEau,
-                "#0284C7",
-              ],
-            ] as const
-          ).map(([Icon, title, desc, open, color]) => (
-            <button type="button" key={title} onClick={open}>
-              <Icon style={{ color }} />
-              <span>
-                {title}
-                <small>{desc}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <ActionsAquaponie onMesure={onMesure} onProduit={onAjouterProduit} onEau={onAjouterEau} />
       <section className="we-box">
         <h2>
           <ClipboardList />

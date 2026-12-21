@@ -79,33 +79,10 @@
   height: 17px;
   width: 17px;
 }
-.water-parameters-page .we-quick {
-  background: #e4f1f1;
-  border-color: #c5dfe1;
-}
-.we-quick > div,
 .we-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-}
-.we-quick button {
-  padding: 12px;
-  text-align: left;
-  justify-content: flex-start;
-  flex-wrap: nowrap;
-  gap: 12px;
-}
-.we-quick button svg {
-  width: 40px;
-  height: 40px;
-  padding: 9px;
-  flex: none;
-  border-radius: 11px;
-  background: color-mix(in srgb, currentColor 10%, white);
-}
-.we-quick small {
-  margin-top: 3px;
 }
 .we-tools {
   margin-bottom: 10px;
@@ -219,13 +196,6 @@
   }
   .we-box :is(button, select, label) {
     min-height: 44px;
-  }
-  .we-quick > div {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .we-quick button {
-    padding: 7px 10px;
   }
   .we-box table,
   .we-box tbody {

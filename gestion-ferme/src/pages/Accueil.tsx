@@ -1123,87 +1123,89 @@ const Accueil: React.FC<AccueilProps> = () => {
           )}
         </section>
       </div>
-      <details open className="fh-card fh-poultry-status">
-        <summary className="fh-head">
-          <h2>
-            <PageIcon name="volaille" />
-            Situation de l’atelier volailles
-          </h2>
-          <Link to="/volailles">
-            Résumé volailles
-            <PageIcon name="chevron" />
-          </Link>
-        </summary>
-        {effectifOk && (
-          <>
-            <div className="fh-grid fh-stats">
-              {[
-                ["Sujets présents", formatNombre(restants)],
-                ["Lots actifs", totalLotsActifs],
-                ["Sujets sortis", formatNombre(sortis)],
-                ["Mortalité cumulée", pct(mortalites)],
-              ].map(([label, v]) => (
-                <div key={label}>
-                  {label}
-                  <strong>{v}</strong>
-                </div>
-              ))}
-            </div>
-            {Boolean(sujetsInitiaux) && (
-              <>
-                <div className="fh-bar">
-                  {[restants, sortis, mortalites].map((n, i) => (
-                    <span key={i} style={{ flex: n }} />
-                  ))}
-                </div>
-                <div className="fh-key">
-                  {[restants, sortis, mortalites].map((n, i) => (
-                    <span key={i}>
-                      {["Présents", "Sortis", "Mortalités"][i]}{" "}
-                      <b>{formatNombre(n)}</b> · {pct(n)}
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
-          </>
-        )}
-        <div className="fh-foot">
-          <Link to="/volailles/alimentation?onglet=stock">
-            <PageIcon name="stock" />
-            <div>
-              Stock et commandes
-              <small>
-                {stock} · Autonomie{" "}
-                {stockOk && Number.isFinite(autonomieJours)
-                  ? Math.floor(autonomieJours) + " j"
-                  : "non estimable"}
-              </small>
-            </div>
-            <PageIcon name="chevron" />
-          </Link>
-          <Link to="/volailles/saisie-quotidienne">
-            <PageIcon name="releve" />
-            <div>
-              Saisie quotidienne
-              <small>
-                {progress
-                  ? progress.renseignes.length +
-                    " lots renseignés · " +
-                    progress.aRenseigner.length +
-                    " à renseigner"
-                  : "Progression indisponible"}
-              </small>
-            </div>
-            <PageIcon name="chevron" />
-          </Link>
-        </div>
-      </details>
-      <SituationAquaponie data={ateliers} produit={produit} mesure={mesure} fermerMesure={() => setMesure(false)} onSaved={m=>setAteliers(a=>{
-        if(!a)return a
-        const mesures=trierMesuresEau([m,...(a.mesures??[]).filter(row=>row.id!==m.id)])
-        return {...a,mesures,eau:mesures[0].measure_date}
-      })}/>
+      <div className="fh-status-grid">
+        <details className="fh-card fh-poultry-status">
+          <summary className="fh-head">
+            <h2>
+              <PageIcon name="volaille" />
+              Situation de l’atelier volailles
+            </h2>
+            <Link to="/volailles">
+              Résumé volailles
+              <PageIcon name="chevron" />
+            </Link>
+          </summary>
+          {effectifOk && (
+            <>
+              <div className="fh-grid fh-stats">
+                {[
+                  ["Sujets présents", formatNombre(restants)],
+                  ["Lots actifs", totalLotsActifs],
+                  ["Sujets sortis", formatNombre(sortis)],
+                  ["Mortalité cumulée", pct(mortalites)],
+                ].map(([label, v]) => (
+                  <div key={label}>
+                    {label}
+                    <strong>{v}</strong>
+                  </div>
+                ))}
+              </div>
+              {Boolean(sujetsInitiaux) && (
+                <>
+                  <div className="fh-bar">
+                    {[restants, sortis, mortalites].map((n, i) => (
+                      <span key={i} style={{ flex: n }} />
+                    ))}
+                  </div>
+                  <div className="fh-key">
+                    {[restants, sortis, mortalites].map((n, i) => (
+                      <span key={i}>
+                        {["Présents", "Sortis", "Mortalités"][i]}{" "}
+                        <b>{formatNombre(n)}</b> · {pct(n)}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+          <div className="fh-foot">
+            <Link to="/volailles/alimentation?onglet=stock">
+              <PageIcon name="stock" />
+              <div>
+                Stock et commandes
+                <small>
+                  {stock} · Autonomie{" "}
+                  {stockOk && Number.isFinite(autonomieJours)
+                    ? Math.floor(autonomieJours) + " j"
+                    : "non estimable"}
+                </small>
+              </div>
+              <PageIcon name="chevron" />
+            </Link>
+            <Link to="/volailles/saisie-quotidienne">
+              <PageIcon name="releve" />
+              <div>
+                Saisie quotidienne
+                <small>
+                  {progress
+                    ? progress.renseignes.length +
+                      " lots renseignés · " +
+                      progress.aRenseigner.length +
+                      " à renseigner"
+                    : "Progression indisponible"}
+                </small>
+              </div>
+              <PageIcon name="chevron" />
+            </Link>
+          </div>
+        </details>
+        <SituationAquaponie data={ateliers} produit={produit} mesure={mesure} fermerMesure={() => setMesure(false)} onSaved={m=>setAteliers(a=>{
+          if(!a)return a
+          const mesures=trierMesuresEau([m,...(a.mesures??[]).filter(row=>row.id!==m.id)])
+          return {...a,mesures,eau:mesures[0].measure_date}
+        })}/>
+      </div>
       <section className="fh-card">
         <div className="fh-head">
           <h2>

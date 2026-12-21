@@ -489,3 +489,27 @@
 .farm-home details.fh-card[open] > summary h2::after {
   transform: translateY(-2px) rotate(45deg);
 }
+
+.fh-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.fh-poultry-status {
+  container: poultry-status / inline-size;
+}
+@container poultry-status (max-width: 620px) {
+  .farm-home .fh-poultry-status .fh-grid.fh-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .farm-home .fh-poultry-status .fh-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 505px) {
+  .farm-home .fh-status-grid .fh-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

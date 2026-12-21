@@ -19,7 +19,7 @@ type Groupe = {
   couleur: string;
   actions: {
     titre: string;
-    detail: string;
+    detail?: string;
     icone: React.ReactNode;
     ouvrir?: () => void;
     couleur?: string;
@@ -41,26 +41,22 @@ export default function ActionsRapides({
       actions: [
         {
           titre: "Saisir une mortalité",
-          detail: "SICA ou vente directe",
           icone: <PageIcon name="mortalite" />,
           couleur: "danger",
           ouvrir: () => volaille("mortalite"),
         },
         {
           titre: "Saisir une consommation",
-          detail: "Alimentation par lot",
           icone: <PageIcon name="aliment" />,
           ouvrir: () => volaille("consommation"),
         },
         {
           titre: "Livraison d’aliment",
-          detail: "Ajouter au stock",
           icone: <PageIcon name="livraison" />,
           ouvrir: () => volaille("livraison"),
         },
         {
           titre: "Nouveau lot",
-          detail: "SICA ou vente directe",
           icone: <PageIcon name="plus" />,
           ouvrir: () => volaille("lot"),
         },
@@ -79,13 +75,11 @@ export default function ActionsRapides({
         },
         {
           titre: "Ajout de produit",
-          detail: "Enregistrer un apport",
           icone: <IconeEau nom="produit" />,
           ouvrir: produit,
         },
         {
           titre: "Ajout d’eau",
-          detail: "Volume ajouté au circuit (L)",
           icone: <IconeEau nom="ajoutEau" />,
           ouvrir: () => eau.current?.ouvrir(),
         },
@@ -130,7 +124,7 @@ export default function ActionsRapides({
               <i aria-hidden="true">{action.icone}</i>
               <span>
                 <strong>{action.titre}</strong>
-                <small>{action.detail}</small>
+                {action.detail && <small>{action.detail}</small>}
               </span>
             </button>
           ))}

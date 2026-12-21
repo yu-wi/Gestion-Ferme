@@ -1,4 +1,5 @@
 export const tablesJournal: Record<string, string> = {
+  aquaponie_exercises:'Aquaponie · Exercices', aquaponie_water_measures:'Aquaponie · Mesures', aquaponie_fish_observations:'Aquaponie · Pesées', aquaponie_harvests:'Aquaponie · Récoltes', aquaponie_product_additions:'Aquaponie · Produits', aquaponie_water_additions:'Aquaponie · Eau', aquaponie_basins:'Aquaponie · Bassins', aquaponie_tanks:'Aquaponie · Cuves', aquaponie_cultures:'Aquaponie · Cultures',
   evenements: 'Planning', dashboard_tasks: 'Tâches',
   lots_volailles: 'Lots SICA', charges: 'Charges', mortalites_volailles: 'Mortalités SICA',
   livraisons_volailles: 'Livraisons SICA', consommations_aliment: 'Consommations d’aliment',

@@ -1123,7 +1123,7 @@ const Accueil: React.FC<AccueilProps> = () => {
           )}
         </section>
       </div>
-      <section className="fh-card">
+      <section className="fh-card fh-poultry-status">
         <div className="fh-head">
           <h2>
             <PageIcon name="volaille" />

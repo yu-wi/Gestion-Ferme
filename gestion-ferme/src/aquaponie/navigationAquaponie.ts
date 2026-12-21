@@ -6,6 +6,7 @@ export const ongletsAquaponie = [
   {id:'cuves',label:'Cuves'},
   {id:'cultures',label:'Cultures'},
   {id:'recoltes',label:'Récoltes'},
+  {id:'archives',label:'Archives'},
 ] as const;
 export type AquaTab = typeof ongletsAquaponie[number]['id'];
 export function ongletAquaponie(search:string):AquaTab {

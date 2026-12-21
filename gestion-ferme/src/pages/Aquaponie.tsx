@@ -1,3 +1,6 @@
+import ArchivesAquaponie from '../aquaponie/ArchivesAquaponie'
+import {sourcesAnalyseEau} from '../aquaponie/analyseEau'
+import {dateMartinique} from '../aquaponie/heureMesure'
 import {toNumberOrNull,statutBassin as statusLabel} from '../aquaponie/situationEau'
 import PageHeader, {PageIcon} from '../components/PageHeader';
 import Poissons from '../aquaponie/Poissons';
@@ -115,7 +118,7 @@ const emptyHarvestForm = {
 };
 
 
-export default function Aquaponie() {
+export default function Aquaponie({admin=false}:{admin?:boolean}) {
   const {seuils,loading:seuilsLoading,erreur:seuilsErreur,charger:chargerSeuils}=useSeuilsEau();
   const [searchParams,setSearchParams]=useSearchParams();
   const activeTab=ongletAquaponie(searchParams.toString());
@@ -128,6 +131,7 @@ export default function Aquaponie() {
   const [ajoutsProduits, setAjoutsProduits] = useState<AjoutProduitEau[]>([]);
   const [mesures, setMesures] = useState<WaterMeasure[]>([]);
   const [cultures, setCultures] = useState<AquaCulture[]>([]);
+  const [archiveYear,setArchiveYear]=useState<number>()
   const [recoltes, setRecoltes] = useState<Harvest[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -145,8 +149,8 @@ export default function Aquaponie() {
       supabase.from("aquaponie_basins").select("*").order("created_at", { ascending: false }),
       supabase.from("aquaponie_tanks").select("*").order("created_at", { ascending: false }),
       chargerPages((debut, fin) => supabase.from("aquaponie_water_measures").select("*").order("measure_date", { ascending: false }).order("id").range(debut, fin)).then(data => ({data,error:null}), error => ({data:[],error})),
-      supabase.from("aquaponie_cultures").select("*").order("planted_at", { ascending: false }),
-      supabase.from("aquaponie_harvests").select("*").order("harvest_date", { ascending: false }).limit(200),
+      chargerPages((a,b)=>supabase.from("aquaponie_cultures").select("*").order("planted_at", { ascending: false }).order("id").range(a,b)).then(data=>({data,error:null}),error=>({data:[],error})),
+      chargerPages((a,b)=>supabase.from("aquaponie_harvests").select("*").order("harvest_date", { ascending: false }).order("id").range(a,b)).then(data=>({data,error:null}),error=>({data:[],error})),
     ]);
 
     const errors = [basinResult.error, tankResult.error, measureResult.error, cultureResult.error, harvestResult.error].filter(Boolean);
@@ -177,6 +181,10 @@ export default function Aquaponie() {
   const cultureById = useMemo(() => new Map(cultures.map((culture) => [culture.id, culture])), [cultures]);
   const activeCultures = cultures.filter((culture) => culture.status !== "recolte");
 
+  const year=dateMartinique().slice(0,4)
+  const archivedPlanting=cultures.some(c=>c.id===editingId&&c.planted_at.slice(0,4)<year)
+  const currentHarvest=recoltes.filter(r=>r.harvest_date.startsWith(year))
+  const currentCultures=cultures.filter(c=>c.status!=="recolte"||c.planted_at.startsWith(year)||currentHarvest.some(h=>h.culture_id===c.id))
   const closeModal = () => {
     setModal(null);
     setEditingId(null);
@@ -389,6 +397,7 @@ export default function Aquaponie() {
     bassins: ['Bassins aquaponie', 'Consultez les bassins et leurs caractéristiques.', 'bassin'],
     cuves: ['Cuves aquaponie', 'Suivez les cuves de votre installation.', 'cuve'],
     cultures: ['Cultures aquaponie', 'Suivez les plantations et leur développement.', 'plante'],
+    archives: ['Archives aquaponie', 'Consultez l’historique annuel de votre atelier.', 'archives'],
     recoltes: ['Récoltes aquaponie', 'Consultez les quantités récoltées par culture.', 'recolte'],
   } as const;
   const [titre, description, icone] = entetes[activeTab];
@@ -404,6 +413,7 @@ export default function Aquaponie() {
         <button type="button" className={activeTab === "cuves" ? "poultry-tab-active" : ""} onClick={() => setActiveTab("cuves")}>Cuves</button>
         <button type="button" className={activeTab === "cultures" ? "poultry-tab-active" : ""} onClick={() => setActiveTab("cultures")}>Cultures</button>
         <button type="button" className={activeTab === "recoltes" ? "poultry-tab-active" : ""} onClick={() => setActiveTab("recoltes")}>Récoltes</button>
+        <button type="button" className={activeTab === "archives" ? "poultry-tab-active" : ""} onClick={() => setActiveTab("archives")}>Archives</button>
       </nav>
 
       <PageHeader icon={icone} title={titre} subtitle={description} />
@@ -413,6 +423,7 @@ export default function Aquaponie() {
         </section>
       )}
 
+      {activeTab === "archives" && databaseReady && <ArchivesAquaponie chosen={archiveYear} choose={setArchiveYear} admin={admin} sources={sourcesAnalyseEau(bassins,cuves,mesures)} refresh={chargerAquaponie}/>}
       {activeTab === "resume" && <>
         <ResumeAquaponie
           cuves={cuves} bassins={bassins} mesures={mesures} cultures={activeCultures}
@@ -496,17 +507,17 @@ export default function Aquaponie() {
         <section className="aquaponie-panel">
           <PanelHeading title="Cultures en cours" action="Ajouter une culture" onClick={() => openCulture()} />
           <div className="aquaponie-culture-grid">
-            {cultures.map((culture) => (
+            {currentCultures.map((culture) => (
               <article key={culture.id} className="aquaponie-culture-card">
                 <CultureCard culture={culture} onEdit={() => openCulture(culture)} />
                 <div className="aquaponie-card-actions">
                   <button type="button" onClick={() => openHarvest(undefined, culture.id)}>Récolter</button>
                   <button type="button" onClick={() => openCulture(culture)}>Modifier</button>
-                  <button type="button" onClick={() => deleteRow("aquaponie_cultures", culture.id, "cette culture", (id) => setCultures((current) => current.filter((item) => item.id !== id)))}>Supprimer</button>
+                  <button type="button" disabled={culture.planted_at.slice(0,4)<year} onClick={() => deleteRow("aquaponie_cultures", culture.id, "cette culture", (id) => setCultures((current) => current.filter((item) => item.id !== id)))}>Supprimer</button>
                 </div>
               </article>
             ))}
-            {!cultures.length && <EmptyState label="Aucune culture enregistrée." />}
+            {!currentCultures.length && <EmptyState label="Aucune culture enregistrée." />}
           </div>
         </section>
       )}
@@ -518,7 +529,7 @@ export default function Aquaponie() {
             <table className="aquaponie-table">
               <thead><tr><th>Date</th><th>Culture</th><th>Poids</th><th>Destination</th><th>Valeur</th><th>Actions</th></tr></thead>
               <tbody>
-                {recoltes.map((recolte) => (
+                {currentHarvest.map((recolte) => (
                   <tr key={recolte.id}>
                     <td>{formatDateCourte(new Date(`${recolte.harvest_date}T00:00:00`))}</td>
                     <td>{recolte.culture_id ? cultureById.get(recolte.culture_id)?.name || "Culture" : "Non liée"}</td>
@@ -528,7 +539,7 @@ export default function Aquaponie() {
                     <td><RowActions onEdit={() => openHarvest(recolte)} onDelete={() => deleteRow("aquaponie_harvests", recolte.id, "cette récolte", (id) => setRecoltes((current) => current.filter((item) => item.id !== id)))} /></td>
                   </tr>
                 ))}
-                {!recoltes.length && <tr><td colSpan={6}><EmptyState label="Aucune récolte enregistrée." /></td></tr>}
+                {!currentHarvest.length && <tr><td colSpan={6}><EmptyState label="Aucune récolte pour cet exercice." /></td></tr>}
               </tbody>
             </table>
           </div>
@@ -568,12 +579,13 @@ export default function Aquaponie() {
       {modal === "culture" && (
         <AquaModal title={editingId ? "Modifier la culture" : "Ajouter une culture"} icon={<PageIcon name="plante"/>} disabled={saving} onClose={closeModal}>
           <div className="aquaponie-form-grid">
-            <label>Culture<input value={cultureForm.name} onChange={(event) => setCultureForm({ ...cultureForm, name: event.target.value })} placeholder="Ex. Salade" /></label>
-            <label>Variété<input value={cultureForm.variety} onChange={(event) => setCultureForm({ ...cultureForm, variety: event.target.value })} placeholder="Ex. Batavia" /></label>
+            {archivedPlanting&&<p>Plantation archivée. Le suivi du cycle reste accessible.</p>}
+            <label>Culture<input disabled={archivedPlanting} value={cultureForm.name} onChange={(event) => setCultureForm({ ...cultureForm, name: event.target.value })} placeholder="Ex. Salade" /></label>
+            <label>Variété<input disabled={archivedPlanting} value={cultureForm.variety} onChange={(event) => setCultureForm({ ...cultureForm, variety: event.target.value })} placeholder="Ex. Batavia" /></label>
             <label>Emplacement<input value={cultureForm.location} onChange={(event) => setCultureForm({ ...cultureForm, location: event.target.value })} placeholder="Ex. Bac 1" /></label>
-            <label>Date plantation<input type="date" value={cultureForm.planted_at} onChange={(event) => setCultureForm({ ...cultureForm, planted_at: event.target.value })} /></label>
+            <label>Date plantation<input type="date" disabled={archivedPlanting} value={cultureForm.planted_at} onChange={(event) => setCultureForm({ ...cultureForm, planted_at: event.target.value })} /></label>
             <label>Récolte prévue<input type="date" value={cultureForm.expected_harvest_at} onChange={(event) => setCultureForm({ ...cultureForm, expected_harvest_at: event.target.value })} /></label>
-            <label>Quantité<input type="number" value={cultureForm.quantity} onChange={(event) => setCultureForm({ ...cultureForm, quantity: event.target.value })} /></label>
+            <label>Quantité<input type="number" disabled={archivedPlanting} value={cultureForm.quantity} onChange={(event) => setCultureForm({ ...cultureForm, quantity: event.target.value })} /></label>
             <label>Statut<select value={cultureForm.status} onChange={(event) => setCultureForm({ ...cultureForm, status: event.target.value as CultureStatus })}><option value="semis">Semis</option><option value="croissance">Croissance</option><option value="pret">Prêt à récolter</option><option value="recolte">Récolté</option></select></label>
           </div>
           <ModalActions onSave={saveCulture} onCancel={closeModal} saving={saving} />

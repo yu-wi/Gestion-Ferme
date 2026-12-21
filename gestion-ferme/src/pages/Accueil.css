@@ -361,6 +361,13 @@
   }
 }
 
+.farm-home .fh-card.fh-poultry-status {
+  background-color: #eff6ff;
+}
+.farm-home .fh-card.fh-aqua {
+  background-color: #e4f2f1;
+}
+
 .farm-home .fh-card.fh-quick {
   container: shortcuts / inline-size;
   background: #e8eff8;

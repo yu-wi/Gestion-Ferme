@@ -61,7 +61,7 @@ function App() {
                   <Route path="volailles" element={<VolaillesResume />} />
                   <Route path="/volailles/saisie-quotidienne" element={<SaisieQuotidienne />} />
                   <Route path="/volailles/sica" element={<Volailles />} />
-                  <Route path="aquaponie" element={<Aquaponie />} />
+                  <Route path="aquaponie" element={<Aquaponie admin={profile?.role === "admin" && profile.is_active} />} />
                   <Route path="cultures" element={<Cultures />} />
                   <Route path="ovins" element={<Ovins />} />
                   <Route path="/volailles/alimentation" element={<AlimentationPage />} />

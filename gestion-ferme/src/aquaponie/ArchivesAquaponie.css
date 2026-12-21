@@ -1,0 +1,90 @@
+.aa .aa-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+}
+.aa .aa-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.aa .aa-bar i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.aa .ar-panel :is(button, select) {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 7px 10px;
+  color: var(--link);
+}
+.aa .ar-panel button[aria-pressed="true"] {
+  background: #e4f2f3;
+  border-color: var(--accent);
+}
+.aa .ar-panel button:disabled {
+  opacity: 0.5;
+}
+.aa .ar-panel h3 {
+  margin: 16px 0 6px;
+  font-size: 15px;
+}
+.aa .ar-panel p {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.aa-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.aa table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.aa :is(td, th) {
+  padding: 9px;
+  white-space: nowrap;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.aa th {
+  background: #f4f8fa;
+  color: #475569;
+}
+.aa :is(td, th):first-child {
+  text-align: left;
+}
+.aa summary {
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 5px 0;
+}
+.aa summary::marker {
+  color: var(--accent);
+}
+.aa .aa-exports {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aa .recharts-tooltip-wrapper {
+  max-width: 100%;
+}
+@media (max-width: 540px) {
+  .aa .aa-bar {
+    gap: 6px;
+  }
+  .aa .aa-exports {
+    grid-template-columns: 1fr;
+  }
+  .aa summary {
+    padding: 10px 0;
+  }
+}

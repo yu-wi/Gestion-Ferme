@@ -1,3 +1,4 @@
+import {dateMartinique} from './heureMesure'
 import ActionsAquaponie from "./ActionsAquaponie";
 import { useState, type RefObject } from "react";
 import {
@@ -170,8 +171,9 @@ export function Historique({
   onModifier,
   onSupprimer,
 }: Props) {
+  const year=dateMartinique().slice(0,4)
   const [tab, setTab] = useState(0),
-    [scope, setScope] = useState("all"),
+    [scope, setScope] = useState("current"),
     [query, setQuery] = useState(""),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
@@ -224,7 +226,7 @@ export function Historique({
     group.filter((r) => {
       const t = Date.parse(r.date + "T00:00:00-04:00");
       return (
-        (scope === "all" ||
+        (scope === "current" ? r.date.startsWith(year) : scope === "all" ||
           (data &&
             t >= data.debut &&
             t < data.fin &&
@@ -279,6 +281,7 @@ export function Historique({
           value={scope}
           onChange={(e) => setScope(e.target.value)}
         >
+          <option value="current">Exercice {year}</option>
           <option value="all">Tout l’historique</option>
           <option value="period">Période sélectionnée</option>
           <option value="points">Période et points sélectionnés</option>
@@ -324,12 +327,12 @@ export function Historique({
               <td>{dateHeure(r.date, r.time)}</td>
               {r.cells}
               <td>
-                <button aria-label={"Modifier " + r.date} onClick={r.edit}>
+                {r.date.slice(0,4)<year ? "Archivé" : <><button aria-label={"Modifier " + r.date} onClick={r.edit}>
                   <Pencil />
                 </button>
                 <button aria-label={"Supprimer " + r.date} onClick={r.remove}>
                   <Trash2 color="#dc2626" />
-                </button>
+                </button></>}
               </td>
             </tr>
           ))}

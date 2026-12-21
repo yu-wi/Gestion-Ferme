@@ -1,3 +1,4 @@
+import { House } from "lucide-react";
 import { PageIcon, type PageIconName } from "./PageHeader";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
@@ -177,6 +178,17 @@ const Header: FC<HeaderProps> = ({ userEmail, userRole }) => {
           <div className="app-mobile-brand">La Ferme de Bernard</div>
           <div className="app-mobile-subtitle">Gestion agricole</div>
         </div>
+        {isMobile && (
+          <NavLink
+            to="/"
+            end
+            aria-label="Accueil"
+            className="app-mobile-home"
+            onClick={fermerMenu}
+          >
+            <House size={24} aria-hidden="true" />
+          </NavLink>
+        )}
       </div>
 
       {menuOpen && (

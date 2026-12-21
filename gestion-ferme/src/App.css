@@ -8446,6 +8446,17 @@
 .history-date-filter input { min-width: 0; max-width: 100%; }
 @media screen and (max-width: 760px) {
   .app-mobile-header { position: sticky; top: 0; z-index: 35; display: flex; min-height: 66px; align-items: center; gap: 12px; padding: 9px 16px; color: white; background: var(--ferme-identite); }
+  .app-mobile-home {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    flex: 0 0 44px;
+    height: 44px;
+    border-radius: 10px;
+    color: #fff;
+  }
+  .app-mobile-home[aria-current="page"] { background: rgb(255 255 255 / 15%); }
+  .app-mobile-home:focus-visible { outline: 2px solid white; outline-offset: 1px; }
   .app-mobile-brand { font-size: 16px; font-weight: 800; }
   .app-mobile-subtitle { margin-top: 0; font-size: 11px; }
   .app-sidebar { width: min(86vw, 290px); transform: translateX(-105%); transition: transform 200ms ease; }

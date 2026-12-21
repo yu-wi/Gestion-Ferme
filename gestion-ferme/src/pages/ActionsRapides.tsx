@@ -1,3 +1,6 @@
+import { useRef } from "react";
+import { createPortal } from "react-dom";
+import AjoutsEauCircuit from "../aquaponie/AjoutsEauCircuit";
 import { Link } from "react-router-dom";
 import { PageIcon, type PageIconName } from "../components/PageHeader";
 import IconeEau from "../aquaponie/IconeEau";
@@ -29,6 +32,7 @@ export default function ActionsRapides({
   produit,
   tache,
 }: Props) {
+  const eau = useRef<{ ouvrir: () => void }>(null);
   const groupes: Groupe[] = [
     {
       titre: "Volailles",
@@ -79,6 +83,12 @@ export default function ActionsRapides({
           icone: <IconeEau nom="produit" />,
           ouvrir: produit,
         },
+        {
+          titre: "Ajout d’eau",
+          detail: "Volume ajouté au circuit (L)",
+          icone: <IconeEau nom="ajoutEau" />,
+          ouvrir: () => eau.current?.ouvrir(),
+        },
       ],
     },
   ];
@@ -126,6 +136,12 @@ export default function ActionsRapides({
           ))}
         </div>
       ))}
+      {createPortal(
+        <div className="aq-home-dialogs">
+          <AjoutsEauCircuit saisieSeule controle={eau} />
+        </div>,
+        document.body,
+      )}
     </section>
   );
 }
